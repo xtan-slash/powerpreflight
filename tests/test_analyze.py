@@ -89,6 +89,14 @@ class Math(unittest.TestCase):
 
 
 class Checks(unittest.TestCase):
+    def test_every_finding_has_a_suggestion(self):
+        report = run(
+            rails=[linear()],
+            loads=[load(kind="logic", min_voltage=4.8, max_voltage=5.5)],
+        )
+        for finding in report.findings:
+            self.assertTrue(finding.suggestion.strip())
+
     def test_typical_overload(self):
         self.assertIn(("PP001", "error"), codes(run(loads=[load(typical_a=3.5, peak_a=3.5)])))
 

@@ -37,6 +37,21 @@ class Cli(unittest.TestCase):
         _, out, _ = run("check", "--json", str(ROOT / "examples" / "servo-brownout.toml"))
         self.assertGreater(json.loads(out)["errors"], 0)
 
+    def test_markdown_output(self):
+        _, out, _ = run("check", "--markdown", str(ROOT / "examples" / "servo-brownout.toml"))
+        self.assertIn("# Power check:", out)
+        self.assertIn("## Rails", out)
+        self.assertIn("## Battery", out)
+        self.assertIn("Suggested fix", out)
+
+    def test_markdown_and_json_are_mutually_exclusive(self):
+        with self.assertRaises(SystemExit) as raised:
+            run(
+                "check", "--markdown", "--json",
+                str(ROOT / "examples" / "servo-brownout.toml"),
+            )
+        self.assertEqual(raised.exception.code, 2)
+
     def test_init_then_check_and_never_overwrite(self):
         with tempfile.TemporaryDirectory() as folder:
             path = str(Path(folder) / "robot.toml")

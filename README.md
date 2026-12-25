@@ -97,6 +97,20 @@ Misspelled or irrelevant keys are rejected rather than ignored.
 
 Exit code is `0` when there are no errors, `1` for errors (or warnings with
 `--strict`), and `2` for a bad file. Add `--json` for machine-readable output.
+Add `--markdown` for a report that can be pasted into a pull request or design
+review. `--json` and `--markdown` cannot be used together.
+
+## GitHub Action
+
+Use the composite action in another repository to fail CI on power-budget
+errors:
+
+```yaml
+- uses: xtan-slash/powerpreflight@main
+  with:
+    file: robot.toml
+    strict: false
+```
 
 ## Limits
 

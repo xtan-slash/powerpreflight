@@ -43,9 +43,50 @@ def format_json(report: Report) -> str:
     return json.dumps(data, indent=2)
 
 
+def format_markdown(report: Report) -> str:
+    lines = [f"# Power check: {report.robot}", "", "## Rails", ""]
+    lines.append("| Rail | Voltage | Typical | Peak |")
+    lines.append("|---|---:|---:|---:|")
+    for rail in report.rails:
+        lines.append(
+            f"| {rail.name} | {rail.voltage.nominal:.2f} V | "
+            f"{rail.current.busy:.2f} A | {rail.current.peak:.2f} A |"
+        )
+
+    total = report.battery_current
+    lines.extend(["", "## Battery", "", "| Average | Typical | Peak | Runtime |",
+                  "|---:|---:|---:|---:|"])
+    runtime = f"{report.runtime_min:.0f} min" if report.runtime_min is not None else "n/a"
+    lines.append(
+        f"| {total.average:.2f} A | {total.busy:.2f} A | "
+        f"{total.peak:.2f} A | {runtime} |"
+    )
+
+    lines.extend(["", "## Findings", ""])
+    if not report.findings:
+        lines.append("No findings.")
+    else:
+        lines.append("| Level | Code | Subject | Finding | Suggested fix |")
+        lines.append("|---|---|---|---|---|")
+        for finding in report.findings:
+            lines.append(
+                f"| {finding.severity.upper()} | {finding.code} | {finding.subject} | "
+                f"{finding.message} | {finding.suggestion} |"
+            )
+
+    lines.extend(["", f"**{report.errors} error(s), {report.warnings} warning(s)**"])
+    return "\n".join(lines)
+
+
 def _check(args: argparse.Namespace) -> int:
     report = analyze(load_file(args.file))
-    print(format_json(report) if args.json else format_text(report))
+    if args.markdown:
+        output = format_markdown(report)
+    elif args.json:
+        output = format_json(report)
+    else:
+        output = format_text(report)
+    print(output)
     failed = report.errors or (args.strict and report.warnings)
     return 1 if failed else 0
 
@@ -75,7 +116,9 @@ def main(argv: list[str] | None = None) -> int:
 
     check = commands.add_parser("check", help="analyze a robot description")
     check.add_argument("file")
-    check.add_argument("--json", action="store_true", help="print machine-readable output")
+    formats = check.add_mutually_exclusive_group()
+    formats.add_argument("--json", action="store_true", help="print machine-readable output")
+    formats.add_argument("--markdown", action="store_true", help="print a Markdown report")
     check.add_argument("--strict", action="store_true", help="fail on warnings too")
     check.set_defaults(run=_check)
 
