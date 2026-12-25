@@ -1,0 +1,125 @@
+# Built-in figures for common parts. They ship with the tool, so it works offline.
+# A value written in a robot file always wins over the value here.
+# Every part needs a note saying what is assumed, and a reference where one exists.
+
+[cell.generic-18650]
+description = "Unbranded or unknown 18650 Li-ion cell"
+nominal_voltage = 3.7
+note = "no datasheet: discharge current is assumed to be 1C unless you give cell_max_a"
+
+[cell.samsung-25r]
+description = "Samsung INR18650-25R, 2500 mAh, high drain"
+nominal_voltage = 3.6
+capacity_mah = 2500
+max_discharge_a = 20.0
+note = "datasheet figures, for genuine cells only"
+reference = "https://www.18650batterystore.com/products/samsung-25r-18650"
+
+[cell.samsung-24e]
+description = "Samsung ICR18650-24E, 2400 mAh"
+nominal_voltage = 3.6
+capacity_mah = 2400
+max_discharge_a = 4.8
+note = "datasheet figures, for genuine cells only"
+reference = "https://files.elektroda.pl/588101,samsung_icr18650-24e.html"
+
+[regulator.xl4016]
+description = "XL4016 adjustable buck module"
+type = "buck"
+max_current_a = 8.0
+efficiency = 0.85
+dropout_v = 1.0
+note = "8 A from a module datasheet, fan needed above 65 C; dropout and efficiency assumed"
+reference = "https://www.mikrocontroller.net/attachment/534859/XL4016_Step_Down_Buck_DC_DC_Converter.pdf"
+
+[regulator.lm2596]
+description = "LM2596 adjustable buck module"
+type = "buck"
+max_current_a = 3.0
+efficiency = 0.8
+dropout_v = 1.5
+note = "3 A is the chip rating, small modules run hot below it; dropout and efficiency assumed"
+reference = "https://www.ti.com/product/LM2596"
+
+[load.mg995]
+description = "MG995 metal gear servo"
+kind = "servo"
+typical_a = 0.9
+peak_a = 2.5
+idle_a = 0.01
+min_voltage = 4.8
+max_voltage = 7.2
+note = "published stall figures differ (about 1.2 to 2.5 A), upper end used; running current assumed equal to MG996R"
+reference = "https://shillehtek.com/blogs/shillehtek-product-manuals/mg995-metal-gear-servo-motor-12kg-high-torque-180-degree-diy-manual"
+
+[load.mg996r]
+description = "MG996R metal gear servo"
+kind = "servo"
+typical_a = 0.9
+peak_a = 2.5
+idle_a = 0.01
+min_voltage = 4.8
+max_voltage = 7.2
+note = "datasheet running (upper end) and stall current at 6 V; idle current assumed"
+reference = "https://people.ece.cornell.edu/land/courses/ece4760/FinalProjects/f2017/kmv48_rp625/kmv48_rp625/kmv48_rp625/MG996RTowerPro.pdf"
+
+[load.sg90]
+description = "SG90 micro servo"
+kind = "servo"
+typical_a = 0.25
+peak_a = 0.75
+idle_a = 0.01
+min_voltage = 4.8
+max_voltage = 6.0
+note = "upper end of published figures, which differ between makers"
+reference = "https://www.yorku.ca/professor/drsmith/?p=4620"
+
+[load.arduino-uno]
+description = "Arduino Uno powered through the 5V pin"
+kind = "logic"
+typical_a = 0.05
+peak_a = 0.1
+min_voltage = 4.75
+max_voltage = 5.25
+note = "board only, about 47 mA measured by others; peak and voltage window assumed"
+reference = "https://www.arrow.com/fr-fr/research-and-events/articles/arduino-sleep-mode-for-power-savings"
+
+[load.arduino-uno-vin]
+description = "Arduino Uno powered through VIN or the barrel jack"
+kind = "logic"
+typical_a = 0.05
+peak_a = 0.1
+min_voltage = 7.0
+max_voltage = 20.0
+note = "board only; 7 to 12 V recommended, 20 V is the limit"
+reference = "https://shop.pimoroni.com/en-eu/products/arduino-uno-rev3"
+
+[load.arduino-nano]
+description = "Arduino Nano powered through the 5V pin"
+kind = "logic"
+typical_a = 0.02
+peak_a = 0.05
+min_voltage = 4.75
+max_voltage = 5.25
+note = "board only, about 20 mA idle; peak and voltage window assumed"
+reference = "https://dev.to/carolineee/how-much-current-does-arduino-nano-need-to-power-on-4gbd"
+
+[load.esp32-devkit]
+description = "ESP32 development board powered at 5 V"
+kind = "logic"
+typical_a = 0.15
+peak_a = 0.5
+min_voltage = 4.75
+max_voltage = 5.5
+note = "peak is Espressif's minimum supply current; typical current and voltage window assumed"
+reference = "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/esp-hardware-design-guidelines-en-master-esp32.pdf"
+
+[load.arduino-nano-vin]
+description = "Arduino Nano powered through VIN"
+kind = "logic"
+typical_a = 0.02
+peak_a = 0.05
+min_voltage = 7.0
+max_voltage = 20.0
+note = "board only; 7 to 12 V recommended, 20 V is the limit"
+reference = "https://arala.r-e-f.org/wp-content/uploads/2022/03/Nano-V3.0-Pro-EN_20200819.pdf"

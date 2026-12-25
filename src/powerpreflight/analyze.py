@@ -60,6 +60,7 @@ class Report:
     battery_current: Current
     runtime_min: float | None
     findings: tuple[Finding, ...]
+    notes: tuple[str, ...] = ()
 
     @property
     def errors(self) -> int:
@@ -280,4 +281,4 @@ def analyze(robot: Robot) -> Report:
         RailResult(rail.name, voltage_of(rail.name), current_of(rail.name))
         for rail in robot.rails
     )
-    return Report(robot.name, results, total, runtime, tuple(findings))
+    return Report(robot.name, results, total, runtime, tuple(findings), robot.notes)

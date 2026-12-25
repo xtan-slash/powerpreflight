@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "powerpreflight"
-version = "0.1.0"
+version = "0.2.0"
 description = "Check a robot's power budget before you build it."
 readme = "README.md"
 license = "MIT"
@@ -25,4 +25,4 @@ Issues = "https://github.com/xtan-slash/powerpreflight/issues"
 where = ["src"]
 
 [tool.setuptools.package-data]
-powerpreflight = ["template.toml"]
+powerpreflight = ["template.toml", "parts.toml"]

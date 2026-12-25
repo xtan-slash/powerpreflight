@@ -1,0 +1,45 @@
+# The same robot arm as robot-arm.toml, described by part names only.
+# Made with 'powerpreflight new'. Every load is assumed to run all the time,
+# so it is more pessimistic than a file with measured duty figures.
+
+[robot]
+name = "Mobile Robotic Manipulator"
+
+[battery]
+cell = "generic-18650"
+series = 3
+parallel = 2
+cell_capacity_mah = 2400
+bms_a = 20
+
+[[rails]]
+name = "logic 5V"
+type = "buck"
+max_current_a = 2
+output_voltage = 5
+
+[[rails]]
+name = "servo 5V"
+part = "xl4016"
+output_voltage = 5
+source = "battery"
+
+[[loads]]
+part = "arduino-uno"
+quantity = 1
+rail = "logic 5V"
+
+[[loads]]
+part = "arduino-nano"
+quantity = 1
+rail = "logic 5V"
+
+[[loads]]
+part = "mg996r"
+quantity = 3
+rail = "servo 5V"
+
+[[loads]]
+part = "sg90"
+quantity = 3
+rail = "servo 5V"

@@ -24,5 +24,7 @@ python -m unittest discover -s tests
 - Add or update a test for any change in behaviour.
 - A new check needs a `PPxxx` code, a row in the README and a short
   explanation of when it can be wrong.
-- Numbers about a specific part need a link to its datasheet.
+- Numbers about a specific part need a link to its datasheet or another public
+  source. To add a part, edit `src/powerpreflight/parts.toml` and say in its
+  `note` what is assumed.
 - Keep the project free of runtime dependencies unless there is a strong reason.
