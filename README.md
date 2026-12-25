@@ -48,6 +48,9 @@ WARNING PP007 [5V regulator] logic shares this supply with servo loads; current 
 ```
 
 [examples/rover.toml](examples/rover.toml) shows a design that passes.
+[examples/robot-arm.toml](examples/robot-arm.toml) describes a real robot arm that
+does not pass yet. Its figures come from datasheets and assumptions, not
+measurements.
 
 ## The description file
 
@@ -72,6 +75,9 @@ volts, currents in amps, and load currents are per item.
 | | `kind` | `logic`, `motor`, `servo` or `other` (`other`) |
 | | `quantity`, `idle_a`, `duty` | (1), (0), share of time active (1.0) |
 | | `min_voltage`, `max_voltage` | Checked against the rail |
+
+`idle_a` is the current with nothing to push against. A servo or motor holding up
+a weight keeps drawing current, so count that time in `duty`.
 
 The defaults are rough starting points. Your datasheet wins.
 Misspelled or irrelevant keys are rejected rather than ignored.

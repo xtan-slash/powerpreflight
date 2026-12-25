@@ -27,6 +27,12 @@ class Cli(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("PP001", out)
 
+    def test_every_example_loads(self):
+        for path in sorted((ROOT / "examples").glob("*.toml")):
+            with self.subTest(example=path.name):
+                code, _, err = run("check", str(path))
+                self.assertIn(code, (0, 1), err)
+
     def test_json_output(self):
         _, out, _ = run("check", "--json", str(ROOT / "examples" / "servo-brownout.toml"))
         self.assertGreater(json.loads(out)["errors"], 0)

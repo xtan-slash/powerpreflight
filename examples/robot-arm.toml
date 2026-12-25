@@ -1,0 +1,64 @@
+# Mobile Robotic Manipulator, servo side only (drive motors not included).
+# Figures are from datasheets or assumptions, not measured on the arm.
+
+[robot]
+name = "Mobile Robotic Manipulator"
+target_runtime_min = 30
+
+[battery]
+name = "3S2P 18650 Li-ion"
+nominal_voltage = 11.1
+min_voltage = 9.0
+max_voltage = 12.6
+capacity_mah = 4800        # 6 cells, 3S2P
+max_discharge_a = 4.8      # assumed 2.4 A per cell, confirm from a datasheet
+usable_fraction = 0.8
+
+[[rails]]
+name = "logic 5V"
+type = "buck"
+output_voltage = 5.0
+max_current_a = 2.0
+efficiency = 0.85
+dropout_v = 1.0
+
+[[rails]]
+name = "servo 5V"
+type = "buck"
+output_voltage = 5.0
+max_current_a = 8.0        # XL4016-type module, confirm yours
+efficiency = 0.85
+dropout_v = 1.0
+
+[[loads]]
+name = "Arduino Nano and Uno"
+kind = "logic"
+rail = "logic 5V"
+typical_a = 0.25
+peak_a = 0.50
+min_voltage = 4.75
+max_voltage = 5.25
+
+[[loads]]
+name = "MG996R servos"
+kind = "servo"
+rail = "servo 5V"
+quantity = 3
+typical_a = 0.50
+peak_a = 2.50
+idle_a = 0.01
+duty = 1.0                 # assumes these joints hold weight
+min_voltage = 4.80
+max_voltage = 6.00
+
+[[loads]]
+name = "SG90 servos"
+kind = "servo"
+rail = "servo 5V"
+quantity = 3
+typical_a = 0.15
+peak_a = 0.65
+idle_a = 0.01
+duty = 0.30
+min_voltage = 4.80
+max_voltage = 6.00
