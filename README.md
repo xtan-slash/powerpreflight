@@ -86,7 +86,7 @@ Misspelled or irrelevant keys are rejected rather than ignored.
 | PP004 | error | Load supply voltage is out of its range |
 | PP005 | warning | Linear regulator heat is above your limit |
 | PP006 | error or warning | Battery peak draw is over, or above 80% of, its rating |
-| PP007 | warning | Logic shares a supply with motors or servos |
+| PP007 | warning | Logic shares a supply or regulator with motors or servos |
 | PP008 | warning | Runtime is under your target |
 
 Exit code is `0` when there are no errors, `1` for errors (or warnings with
