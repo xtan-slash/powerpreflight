@@ -134,6 +134,45 @@ class Checks(unittest.TestCase):
         self.assertIn(("PP008", "warning"), codes(report))
 
 
+class SharedSupply(unittest.TestCase):
+    logic = staticmethod(lambda on: load(name="mcu", kind="logic", rail=on, typical_a=0.1, peak_a=0.2))
+    servo = staticmethod(lambda on: load(name="servo", kind="servo", rail=on, typical_a=0.1, peak_a=0.2))
+
+    def warned(self, rails, loads):
+        return [f.subject for f in run(rails=rails, loads=loads).findings if f.code == "PP007"]
+
+    def child(self, name, source="5V"):
+        return linear(name=name, source=source, output_voltage=3.3)
+
+    def test_logic_behind_a_servo_rail(self):
+        rails = [rail(), self.child("3V3")]
+        self.assertEqual(self.warned(rails, [self.servo("5V"), self.logic("3V3")]), ["5V"])
+
+    def test_servos_behind_a_logic_rail(self):
+        rails = [rail(), self.child("3V3")]
+        self.assertEqual(self.warned(rails, [self.logic("5V"), self.servo("3V3")]), ["5V"])
+
+    def test_two_regulators_on_one_rail(self):
+        rails = [rail(), self.child("A"), self.child("B")]
+        self.assertEqual(self.warned(rails, [self.logic("A"), self.servo("B")]), ["5V"])
+
+    def test_separate_regulators_on_the_battery(self):
+        rails = [rail(), rail(name="servo 5V")]
+        self.assertEqual(self.warned(rails, [self.logic("5V"), self.servo("servo 5V")]), [])
+
+    def test_switch_on_the_battery_is_not_a_shared_rail(self):
+        rails = [dict(name="switch", type="direct"), rail(source="switch")]
+        self.assertEqual(self.warned(rails, [self.logic("5V"), self.servo("switch")]), [])
+
+    def test_direct_rail_is_the_same_supply_as_its_source(self):
+        rails = [rail(), dict(name="header", type="direct", source="5V")]
+        self.assertEqual(self.warned(rails, [self.logic("5V"), self.servo("header")]), ["5V"])
+
+    def test_reported_once_in_a_long_chain(self):
+        rails = [rail(), self.child("3V3")]
+        self.assertEqual(self.warned(rails, [self.logic("3V3"), self.servo("3V3")]), ["3V3"])
+
+
 class Validation(unittest.TestCase):
     def assert_rejected(self, **kwargs):
         with self.assertRaises(ConfigError):

@@ -20,6 +20,7 @@ ERROR = "error"
 WARNING = "warning"
 
 HEADROOM = 0.8  # warn above this fraction of a rating
+NOISY = ("motor", "servo")  # load kinds that cause current spikes
 _EPSILON = 1e-9  # keeps exact-limit values from tripping on rounding
 
 
@@ -71,6 +72,58 @@ class Report:
 
 def _over(value: float, limit: float) -> bool:
     return value > limit + _EPSILON
+
+
+def _shared_supply(robot: Robot) -> list[Finding]:
+    """PP007: logic drawing through the same supply as motors or servos.
+
+    A direct rail is the same electrical point as its source. Everything comes
+    from the battery in the end, so the battery only counts for loads wired
+    straight to it, not for loads behind separate regulators.
+    """
+    rails = {rail.name: rail for rail in robot.rails}
+
+    def node(name: str) -> str:
+        while name != BATTERY and rails[name].type == "direct":
+            name = rails[name].source
+        return name
+
+    attached: dict[str, set[str]] = {}
+    for load in robot.loads:
+        attached.setdefault(node(load.rail), set()).add(load.kind)
+
+    regulators = [rail for rail in robot.rails if rail.type != "direct"]
+
+    def fed_from(name: str) -> list[str]:
+        return [rail.name for rail in regulators if node(rail.source) == name]
+
+    def downstream(name: str) -> set[str]:
+        kinds = set(attached.get(name, ()))
+        for child in fed_from(name):
+            kinds |= downstream(child)
+        return kinds
+
+    def mixed(kinds: set[str]) -> bool:
+        return "logic" in kinds and not kinds.isdisjoint(NOISY)
+
+    findings = []
+    for name in [BATTERY, *(rail.name for rail in regulators)]:
+        kinds = attached.get(name, set())
+        wording = "logic shares this supply with {} loads"
+        if not mixed(kinds):
+            if name == BATTERY:
+                continue
+            kinds = downstream(name)
+            # Report once, at the rail closest to where the two meet.
+            if not mixed(kinds) or any(mixed(downstream(c)) for c in fed_from(name)):
+                continue
+            wording = "logic and {} loads both draw through this rail"
+        noisy = " and ".join(sorted(kinds.intersection(NOISY)))
+        findings.append(Finding(
+            "PP007", WARNING, name,
+            f"{wording.format(noisy)}; current spikes can reset the controller",
+        ))
+    return findings
 
 
 def analyze(robot: Robot) -> Report:
@@ -197,15 +250,7 @@ def analyze(robot: Robot) -> Report:
                 f"{volts.high:.2f} V",
             ))
 
-    for name in [BATTERY, *rails]:
-        kinds = {load.kind for load in robot.loads if load.rail == name}
-        noisy = sorted(kinds & {"motor", "servo"})
-        if "logic" in kinds and noisy:
-            findings.append(Finding(
-                "PP007", WARNING, name,
-                f"logic shares this supply with {' and '.join(noisy)} loads; "
-                "current spikes can reset the controller",
-            ))
+    findings.extend(_shared_supply(robot))
 
     total = current_of(BATTERY)
     limit = battery.max_discharge_a
