@@ -30,6 +30,7 @@ class Finding:
     severity: str
     subject: str
     message: str
+    suggestion: str
 
 
 @dataclass(frozen=True)
@@ -122,6 +123,7 @@ def _shared_supply(robot: Robot) -> list[Finding]:
         findings.append(Finding(
             "PP007", WARNING, name,
             f"{wording.format(noisy)}; current spikes can reset the controller",
+            "separate the controller or logic supply from motors and servos, or add decoupling at the controller",
         ))
     return findings
 
@@ -204,6 +206,7 @@ def analyze(robot: Robot) -> Report:
                     f"needs {rail.output_voltage + rail.dropout_v:.2f} V in to hold "
                     f"{rail.output_voltage:.2f} V, but its source can fall to "
                     f"{source.low:.2f} V",
+                    "use a regulator with lower dropout, or a battery or upstream rail with a higher minimum voltage",
                 ))
 
         if rail.max_current_a is not None:
@@ -213,17 +216,20 @@ def analyze(robot: Robot) -> Report:
                 findings.append(Finding(
                     "PP001", ERROR, rail.name,
                     f"typical draw {out.busy:.2f} A is over the {limit:.2f} A continuous rating",
+                    "reduce the typical load or choose a regulator with a higher continuous rating",
                 ))
             elif _over(out.busy, limit * HEADROOM):
                 findings.append(Finding(
                     "PP002", WARNING, rail.name,
                     f"typical draw {out.busy:.2f} A is above 80% of the {limit:.2f} A rating",
+                    "reduce the typical load or increase the regulator's continuous rating",
                 ))
             if _over(out.peak, burst):
                 findings.append(Finding(
                     "PP001", ERROR, rail.name,
                     f"peak draw {out.peak:.2f} A is over the {burst:.2f} A limit; "
                     "expect voltage dips or resets",
+                    "reduce the peak load, add local energy storage, or choose a regulator with a higher burst rating",
                 ))
 
         if rail.type == "linear":
@@ -233,6 +239,7 @@ def analyze(robot: Robot) -> Report:
                     "PP005", WARNING, rail.name,
                     f"linear regulator may burn {heat:.2f} W as heat "
                     f"(limit set to {rail.max_dissipation_w:.2f} W)",
+                    "use a buck regulator, add heatsinking, or reduce the input-to-output voltage difference",
                 ))
 
     for load in robot.loads:
@@ -242,12 +249,14 @@ def analyze(robot: Robot) -> Report:
                 "PP004", ERROR, load.name,
                 f"needs at least {load.min_voltage:.2f} V, but '{load.rail}' can fall to "
                 f"{volts.low:.2f} V",
+                "raise the rail's minimum voltage or choose a load that accepts the available voltage range",
             ))
         if load.max_voltage is not None and _over(volts.high, load.max_voltage):
             findings.append(Finding(
                 "PP004", ERROR, load.name,
                 f"is rated to {load.max_voltage:.2f} V, but '{load.rail}' can reach "
                 f"{volts.high:.2f} V",
+                "lower the rail's maximum voltage or use a load rated for the available voltage",
             ))
 
     findings.extend(_shared_supply(robot))
@@ -258,11 +267,13 @@ def analyze(robot: Robot) -> Report:
         findings.append(Finding(
             "PP006", ERROR, battery.name,
             f"peak draw {total.peak:.2f} A is over the {limit:.2f} A discharge rating",
+            "reduce the peak load or use a battery with a higher discharge rating",
         ))
     elif _over(total.peak, limit * HEADROOM):
         findings.append(Finding(
             "PP006", WARNING, battery.name,
             f"peak draw {total.peak:.2f} A is above 80% of the {limit:.2f} A rating",
+            "reduce the peak load or choose a battery with more discharge headroom",
         ))
 
     runtime = None
@@ -273,6 +284,7 @@ def analyze(robot: Robot) -> Report:
             findings.append(Finding(
                 "PP008", WARNING, battery.name,
                 f"estimated runtime {runtime:.0f} min is under the {target:.0f} min target",
+                "use more battery capacity, reduce the average load, or increase the usable runtime target",
             ))
 
     findings.sort(key=lambda f: (f.severity != ERROR, f.code, f.subject))

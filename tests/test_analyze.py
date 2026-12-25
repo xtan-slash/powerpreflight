@@ -89,6 +89,18 @@ class Math(unittest.TestCase):
 
 
 class Checks(unittest.TestCase):
+    def test_every_finding_has_a_suggestion(self):
+        reports = [
+            run(loads=[load(typical_a=3.5, peak_a=3.5)], max_discharge_a=1),
+            run(min_voltage=5.5, loads=[load(min_voltage=4.8)]),
+            run(rails=[linear()], loads=[load(kind="logic"), load(name="motor", kind="motor")]),
+            run(robot={"target_runtime_min": 10000}),
+        ]
+        for report in reports:
+            for finding in report.findings:
+                with self.subTest(code=finding.code):
+                    self.assertTrue(finding.suggestion.strip())
+
     def test_typical_overload(self):
         self.assertIn(("PP001", "error"), codes(run(loads=[load(typical_a=3.5, peak_a=3.5)])))
 
