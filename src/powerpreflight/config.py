@@ -1,0 +1,272 @@
+"""Load and validate a robot power description written in TOML.
+
+Validation is deliberately strict. A misspelled key that is silently ignored
+could hide an overload, so unknown keys are rejected.
+"""
+
+from __future__ import annotations
+
+import math
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+BATTERY = "battery"
+RAIL_TYPES = ("buck", "linear", "direct")
+LOAD_KINDS = ("logic", "motor", "servo", "other")
+
+
+class ConfigError(ValueError):
+    """The description file is missing something or contains a bad value."""
+
+
+@dataclass(frozen=True)
+class Battery:
+    name: str
+    nominal_voltage: float
+    min_voltage: float
+    max_voltage: float
+    capacity_mah: float
+    max_discharge_a: float
+    usable_fraction: float
+
+
+@dataclass(frozen=True)
+class Rail:
+    name: str
+    type: str
+    source: str
+    output_voltage: float | None
+    max_current_a: float | None
+    peak_current_a: float | None
+    efficiency: float
+    dropout_v: float
+    max_dissipation_w: float
+
+
+@dataclass(frozen=True)
+class Load:
+    name: str
+    rail: str
+    kind: str
+    quantity: int
+    typical_a: float
+    peak_a: float
+    idle_a: float
+    duty: float
+    min_voltage: float | None
+    max_voltage: float | None
+
+
+@dataclass(frozen=True)
+class Robot:
+    name: str
+    target_runtime_min: float | None
+    battery: Battery
+    rails: tuple[Rail, ...]
+    loads: tuple[Load, ...]
+
+
+class _Table:
+    """Read keys from one TOML table and complain about leftovers."""
+
+    def __init__(self, data: object, where: str) -> None:
+        if not isinstance(data, dict):
+            raise ConfigError(f"{where}: expected a table")
+        self._data = dict(data)
+        self.where = where
+
+    def text(self, key: str, default: str | None = None) -> str:
+        value = self._data.pop(key, default)
+        if value is None:
+            raise ConfigError(f"{self.where}: missing '{key}'")
+        if not isinstance(value, str) or not value.strip():
+            raise ConfigError(f"{self.where}: '{key}' must be non-empty text")
+        return value.strip()
+
+    def choice(self, key: str, options: tuple[str, ...], default: str | None = None) -> str:
+        value = self.text(key, default)
+        if value not in options:
+            raise ConfigError(
+                f"{self.where}: '{key}' must be one of {', '.join(options)} (got '{value}')"
+            )
+        return value
+
+    def number(
+        self,
+        key: str,
+        default: float | None = None,
+        *,
+        required: bool = True,
+        positive: bool = False,
+        maximum: float | None = None,
+    ) -> float | None:
+        value = self._data.pop(key, default)
+        if value is None:
+            if required:
+                raise ConfigError(f"{self.where}: missing '{key}'")
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ConfigError(f"{self.where}: '{key}' must be a number")
+        if not math.isfinite(value):
+            raise ConfigError(f"{self.where}: '{key}' must be a finite number")
+        if value < 0 or (positive and value == 0):
+            need = "greater than 0" if positive else "0 or more"
+            raise ConfigError(f"{self.where}: '{key}' must be {need}")
+        if maximum is not None and value > maximum:
+            raise ConfigError(f"{self.where}: '{key}' must be at most {maximum}")
+        return float(value)
+
+    def forbid(self, reason: str, *keys: str) -> None:
+        """Reject keys that would have no effect here."""
+        for key in keys:
+            if key in self._data:
+                raise ConfigError(f"{self.where}: '{key}' {reason}")
+
+    def done(self) -> None:
+        if self._data:
+            unknown = ", ".join(sorted(self._data))
+            raise ConfigError(f"{self.where}: unknown key(s): {unknown}")
+
+
+def _battery(data: object) -> Battery:
+    t = _Table(data, "[battery]")
+    battery = Battery(
+        name=t.text("name", "battery"),
+        nominal_voltage=t.number("nominal_voltage", positive=True),
+        min_voltage=t.number("min_voltage", positive=True),
+        max_voltage=t.number("max_voltage", positive=True),
+        capacity_mah=t.number("capacity_mah", positive=True),
+        max_discharge_a=t.number("max_discharge_a", positive=True),
+        usable_fraction=t.number("usable_fraction", 0.8, positive=True, maximum=1.0),
+    )
+    t.done()
+    if not battery.min_voltage <= battery.nominal_voltage <= battery.max_voltage:
+        raise ConfigError("[battery]: need min_voltage <= nominal_voltage <= max_voltage")
+    return battery
+
+
+def _rail(data: object, index: int) -> Rail:
+    t = _Table(data, f"[[rails]] #{index}")
+    name = t.text("name")
+    t.where = f"rail '{name}'"
+    kind = t.choice("type", RAIL_TYPES)
+    source = t.text("source", BATTERY)
+    regulated = kind != "direct"
+    if not regulated:
+        t.forbid(
+            "does not apply to a direct rail",
+            "output_voltage", "efficiency", "dropout_v", "max_dissipation_w",
+        )
+    elif kind == "linear":
+        t.forbid("only applies to a buck rail", "efficiency")
+    else:
+        t.forbid("only applies to a linear rail", "max_dissipation_w")
+    output_voltage = t.number("output_voltage", required=regulated, positive=True)
+    max_current_a = t.number("max_current_a", required=regulated, positive=True)
+    peak_current_a = t.number("peak_current_a", required=False, positive=True)
+    efficiency = t.number("efficiency", 0.85, positive=True, maximum=1.0)
+    dropout_v = t.number("dropout_v", 1.0 if regulated else 0.0)
+    max_dissipation_w = t.number("max_dissipation_w", 1.0, positive=True)
+    t.done()
+    if name == BATTERY:
+        raise ConfigError("a rail cannot be named 'battery'")
+    if peak_current_a is not None and max_current_a is None:
+        raise ConfigError(f"rail '{name}': peak_current_a needs max_current_a too")
+    if peak_current_a is not None and max_current_a is not None and peak_current_a < max_current_a:
+        raise ConfigError(f"rail '{name}': peak_current_a is lower than max_current_a")
+    return Rail(
+        name, kind, source, output_voltage, max_current_a, peak_current_a,
+        efficiency, dropout_v, max_dissipation_w,
+    )
+
+
+def _load(data: object, index: int) -> Load:
+    t = _Table(data, f"[[loads]] #{index}")
+    name = t.text("name")
+    t.where = f"load '{name}'"
+    rail = t.text("rail", BATTERY)
+    kind = t.choice("kind", LOAD_KINDS, "other")
+    quantity = t.number("quantity", 1, positive=True)
+    typical_a = t.number("typical_a")
+    peak_a = t.number("peak_a")
+    idle_a = t.number("idle_a", 0.0)
+    duty = t.number("duty", 1.0, maximum=1.0)
+    min_voltage = t.number("min_voltage", required=False, positive=True)
+    max_voltage = t.number("max_voltage", required=False, positive=True)
+    t.done()
+    if quantity != int(quantity):
+        raise ConfigError(f"load '{name}': 'quantity' must be a whole number")
+    if peak_a < typical_a:
+        raise ConfigError(f"load '{name}': peak_a is lower than typical_a")
+    if idle_a > peak_a:
+        raise ConfigError(f"load '{name}': idle_a is higher than peak_a")
+    if min_voltage is not None and max_voltage is not None and min_voltage > max_voltage:
+        raise ConfigError(f"load '{name}': min_voltage is higher than max_voltage")
+    return Load(
+        name, rail, kind, int(quantity), typical_a, peak_a, idle_a, duty,
+        min_voltage, max_voltage,
+    )
+
+
+def _list(data: object, where: str) -> list:
+    if not isinstance(data, list):
+        raise ConfigError(f"{where} must be a list of tables")
+    return data
+
+
+def parse(data: dict) -> Robot:
+    """Turn already-decoded TOML data into a validated Robot."""
+    data = dict(data)
+    meta = _Table(data.pop("robot", {}), "[robot]")
+    name = meta.text("name", "unnamed robot")
+    target = meta.number("target_runtime_min", required=False, positive=True)
+    meta.done()
+
+    if "battery" not in data:
+        raise ConfigError("missing [battery] table")
+    battery = _battery(data.pop("battery"))
+    rails = tuple(
+        _rail(item, i) for i, item in enumerate(_list(data.pop("rails", []), "rails"), 1)
+    )
+    loads = tuple(
+        _load(item, i) for i, item in enumerate(_list(data.pop("loads", []), "loads"), 1)
+    )
+    if data:
+        raise ConfigError(f"unknown section(s): {', '.join(sorted(data))}")
+    if not loads:
+        raise ConfigError("add at least one [[loads]] entry")
+
+    by_name: dict[str, Rail] = {}
+    for rail in rails:
+        if rail.name in by_name:
+            raise ConfigError(f"rail '{rail.name}' is defined twice")
+        by_name[rail.name] = rail
+
+    for rail in rails:
+        seen = {rail.name}
+        source = rail.source
+        while source != BATTERY:
+            if source not in by_name:
+                raise ConfigError(f"rail '{rail.name}': unknown source '{source}'")
+            if source in seen:
+                raise ConfigError(f"rail '{rail.name}': rails feed each other in a loop")
+            seen.add(source)
+            source = by_name[source].source
+
+    for load in loads:
+        if load.rail != BATTERY and load.rail not in by_name:
+            raise ConfigError(f"load '{load.name}': unknown rail '{load.rail}'")
+
+    return Robot(name, target, battery, rails, loads)
+
+
+def load_file(path: str | Path) -> Robot:
+    try:
+        with open(path, "rb") as handle:
+            data = tomllib.load(handle)
+    except OSError as exc:
+        raise ConfigError(f"cannot read {path}: {exc.strerror}") from exc
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
+        raise ConfigError(f"{path} is not valid TOML: {exc}") from exc
+    return parse(data)

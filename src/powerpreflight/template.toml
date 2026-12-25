@@ -1,0 +1,63 @@
+# Example values only. Replace every number with figures from your own
+# parts' datasheets, or better, from your own measurements.
+
+[robot]
+name = "Small rover"
+target_runtime_min = 30
+
+[battery]
+name = "2S LiPo"
+nominal_voltage = 7.4
+min_voltage = 6.6        # lowest voltage you let the pack reach
+max_voltage = 8.4        # fully charged
+capacity_mah = 2200
+max_discharge_a = 40
+usable_fraction = 0.8
+
+[[rails]]
+name = "logic 5V"
+type = "buck"
+output_voltage = 5.0
+max_current_a = 2.0
+efficiency = 0.85
+dropout_v = 1.0
+
+[[rails]]
+name = "servo 5V"
+type = "buck"
+output_voltage = 5.0
+max_current_a = 3.0
+peak_current_a = 4.0
+efficiency = 0.85
+dropout_v = 1.0
+
+[[loads]]
+name = "controller board"
+kind = "logic"
+rail = "logic 5V"
+typical_a = 0.25
+peak_a = 0.5
+min_voltage = 4.75
+max_voltage = 5.25
+
+[[loads]]
+name = "micro servo"
+kind = "servo"
+rail = "servo 5V"
+quantity = 4
+typical_a = 0.2
+peak_a = 0.8
+idle_a = 0.01
+duty = 0.3
+min_voltage = 4.8
+max_voltage = 6.0
+
+[[loads]]
+name = "drive motor"
+kind = "motor"
+rail = "battery"
+quantity = 2
+typical_a = 0.6
+peak_a = 3.0
+duty = 0.7
+max_voltage = 9.0

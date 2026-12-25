@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "powerpreflight"
+version = "0.1.0"
+description = "Check a robot's power budget before you build it."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Tanush" }]
+keywords = ["robotics", "electronics", "power-budget", "battery", "mechatronics"]
+dependencies = []
+
+[project.scripts]
+powerpreflight = "powerpreflight.cli:main"
+
+[project.urls]
+Source = "https://github.com/xtan-slash/powerpreflight"
+Issues = "https://github.com/xtan-slash/powerpreflight/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+powerpreflight = ["template.toml"]

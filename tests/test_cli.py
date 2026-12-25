@@ -1,0 +1,48 @@
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from powerpreflight.cli import main
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(*args):
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = main(list(args))
+    return code, out.getvalue(), err.getvalue()
+
+
+class Cli(unittest.TestCase):
+    def test_good_example_passes(self):
+        code, out, _ = run("check", str(ROOT / "examples" / "rover.toml"))
+        self.assertEqual(code, 0, out)
+
+    def test_bad_example_fails(self):
+        code, out, _ = run("check", str(ROOT / "examples" / "servo-brownout.toml"))
+        self.assertEqual(code, 1)
+        self.assertIn("PP001", out)
+
+    def test_json_output(self):
+        _, out, _ = run("check", "--json", str(ROOT / "examples" / "servo-brownout.toml"))
+        self.assertGreater(json.loads(out)["errors"], 0)
+
+    def test_init_then_check_and_never_overwrite(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / "robot.toml")
+            self.assertEqual(run("init", path)[0], 0)
+            self.assertEqual(run("check", path)[0], 0)
+            self.assertEqual(run("init", path)[0], 2)
+
+    def test_missing_file(self):
+        code, _, err = run("check", "no-such-file.toml")
+        self.assertEqual(code, 2)
+        self.assertIn("cannot read", err)
+
+
+if __name__ == "__main__":
+    unittest.main()

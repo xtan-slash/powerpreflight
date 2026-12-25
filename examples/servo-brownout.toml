@@ -1,0 +1,35 @@
+# A common first build: controller and servos on one small regulator.
+# The checker should reject it. Example values only.
+
+[robot]
+name = "Robot arm (shared regulator)"
+
+[battery]
+nominal_voltage = 7.4
+min_voltage = 6.6
+max_voltage = 8.4
+capacity_mah = 1000
+max_discharge_a = 20
+
+[[rails]]
+name = "5V regulator"
+type = "linear"
+output_voltage = 5.0
+max_current_a = 1.0
+dropout_v = 2.0
+
+[[loads]]
+name = "controller board"
+kind = "logic"
+rail = "5V regulator"
+typical_a = 0.1
+peak_a = 0.3
+min_voltage = 4.75
+
+[[loads]]
+name = "micro servo"
+kind = "servo"
+rail = "5V regulator"
+quantity = 4
+typical_a = 0.2
+peak_a = 0.8

@@ -1,0 +1,238 @@
+"""The power budget calculation and the checks built on it.
+
+Assumptions (also listed in the README):
+
+* Peak means every load draws its peak current at the same moment. This is
+  the pessimistic case, such as all motors stalling together.
+* A buck regulator draws input power = output power / efficiency. Peak input
+  current is worked out at the lowest source voltage, where it is highest.
+* A linear regulator or a direct rail passes current straight through.
+* Wiring resistance, capacitors and regulator quiescent current are ignored.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .config import BATTERY, Rail, Robot
+
+ERROR = "error"
+WARNING = "warning"
+
+HEADROOM = 0.8  # warn above this fraction of a rating
+_EPSILON = 1e-9  # keeps exact-limit values from tripping on rounding
+
+
+@dataclass(frozen=True)
+class Finding:
+    code: str
+    severity: str
+    subject: str
+    message: str
+
+
+@dataclass(frozen=True)
+class Volts:
+    low: float
+    nominal: float
+    high: float
+
+
+@dataclass(frozen=True)
+class Current:
+    average: float  # over time, using duty cycle; drives runtime
+    busy: float  # everything running at typical current
+    peak: float  # everything at peak at once
+
+
+@dataclass(frozen=True)
+class RailResult:
+    name: str
+    voltage: Volts
+    current: Current
+
+
+@dataclass(frozen=True)
+class Report:
+    robot: str
+    rails: tuple[RailResult, ...]
+    battery_current: Current
+    runtime_min: float | None
+    findings: tuple[Finding, ...]
+
+    @property
+    def errors(self) -> int:
+        return sum(f.severity == ERROR for f in self.findings)
+
+    @property
+    def warnings(self) -> int:
+        return sum(f.severity == WARNING for f in self.findings)
+
+
+def _over(value: float, limit: float) -> bool:
+    return value > limit + _EPSILON
+
+
+def analyze(robot: Robot) -> Report:
+    battery = robot.battery
+    rails = {rail.name: rail for rail in robot.rails}
+    findings: list[Finding] = []
+
+    voltages = {
+        BATTERY: Volts(battery.min_voltage, battery.nominal_voltage, battery.max_voltage)
+    }
+
+    def voltage_of(name: str) -> Volts:
+        if name not in voltages:
+            rail = rails[name]
+            source = voltage_of(rail.source)
+            if rail.type == "direct":
+                voltages[name] = source
+            else:
+                # A regulator cannot put out more than it is fed, minus dropout.
+                out = rail.output_voltage
+                voltages[name] = Volts(
+                    min(out, max(source.low - rail.dropout_v, 0.0)),
+                    min(out, max(source.nominal - rail.dropout_v, 0.0)),
+                    min(out, max(source.high - rail.dropout_v, 0.0)),
+                )
+        return voltages[name]
+
+    currents: dict[str, Current] = {}
+
+    def current_of(name: str) -> Current:
+        """Current that leaves the rail (or battery) called `name`."""
+        if name in currents:
+            return currents[name]
+        average = busy = peak = 0.0
+        for load in robot.loads:
+            if load.rail == name:
+                n = load.quantity
+                average += n * (load.typical_a * load.duty + load.idle_a * (1 - load.duty))
+                busy += n * load.typical_a
+                peak += n * load.peak_a
+        for child in robot.rails:
+            if child.source == name:
+                drawn = input_current(child)
+                average += drawn.average
+                busy += drawn.busy
+                peak += drawn.peak
+        currents[name] = Current(average, busy, peak)
+        return currents[name]
+
+    def input_current(rail: Rail) -> Current:
+        out = current_of(rail.name)
+        if rail.type != "buck":
+            return out
+        source = voltage_of(rail.source)
+        result = voltage_of(rail.name)
+
+        def convert(amps: float, v_out: float, v_in: float) -> float:
+            if v_in <= 0:
+                return amps
+            return amps * v_out / (v_in * rail.efficiency)
+
+        return Current(
+            convert(out.average, result.nominal, source.nominal),
+            convert(out.busy, result.nominal, source.nominal),
+            # Use the set output voltage: the highest power the rail can ask for.
+            convert(out.peak, min(rail.output_voltage, source.low), source.low),
+        )
+
+    for rail in robot.rails:
+        out = current_of(rail.name)
+        source = voltage_of(rail.source)
+
+        if rail.type != "direct":
+            headroom = source.low - rail.output_voltage
+            if headroom + _EPSILON < rail.dropout_v:
+                findings.append(Finding(
+                    "PP003", ERROR, rail.name,
+                    f"needs {rail.output_voltage + rail.dropout_v:.2f} V in to hold "
+                    f"{rail.output_voltage:.2f} V, but its source can fall to "
+                    f"{source.low:.2f} V",
+                ))
+
+        if rail.max_current_a is not None:
+            limit = rail.max_current_a
+            burst = rail.peak_current_a or limit
+            if _over(out.busy, limit):
+                findings.append(Finding(
+                    "PP001", ERROR, rail.name,
+                    f"typical draw {out.busy:.2f} A is over the {limit:.2f} A continuous rating",
+                ))
+            elif _over(out.busy, limit * HEADROOM):
+                findings.append(Finding(
+                    "PP002", WARNING, rail.name,
+                    f"typical draw {out.busy:.2f} A is above 80% of the {limit:.2f} A rating",
+                ))
+            if _over(out.peak, burst):
+                findings.append(Finding(
+                    "PP001", ERROR, rail.name,
+                    f"peak draw {out.peak:.2f} A is over the {burst:.2f} A limit; "
+                    "expect voltage dips or resets",
+                ))
+
+        if rail.type == "linear":
+            heat = max(source.high - rail.output_voltage, 0.0) * out.busy
+            if _over(heat, rail.max_dissipation_w):
+                findings.append(Finding(
+                    "PP005", WARNING, rail.name,
+                    f"linear regulator may burn {heat:.2f} W as heat "
+                    f"(limit set to {rail.max_dissipation_w:.2f} W)",
+                ))
+
+    for load in robot.loads:
+        volts = voltage_of(load.rail)
+        if load.min_voltage is not None and _over(load.min_voltage, volts.low):
+            findings.append(Finding(
+                "PP004", ERROR, load.name,
+                f"needs at least {load.min_voltage:.2f} V, but '{load.rail}' can fall to "
+                f"{volts.low:.2f} V",
+            ))
+        if load.max_voltage is not None and _over(volts.high, load.max_voltage):
+            findings.append(Finding(
+                "PP004", ERROR, load.name,
+                f"is rated to {load.max_voltage:.2f} V, but '{load.rail}' can reach "
+                f"{volts.high:.2f} V",
+            ))
+
+    for name in [BATTERY, *rails]:
+        kinds = {load.kind for load in robot.loads if load.rail == name}
+        noisy = sorted(kinds & {"motor", "servo"})
+        if "logic" in kinds and noisy:
+            findings.append(Finding(
+                "PP007", WARNING, name,
+                f"logic shares this supply with {' and '.join(noisy)} loads; "
+                "current spikes can reset the controller",
+            ))
+
+    total = current_of(BATTERY)
+    limit = battery.max_discharge_a
+    if _over(total.peak, limit):
+        findings.append(Finding(
+            "PP006", ERROR, battery.name,
+            f"peak draw {total.peak:.2f} A is over the {limit:.2f} A discharge rating",
+        ))
+    elif _over(total.peak, limit * HEADROOM):
+        findings.append(Finding(
+            "PP006", WARNING, battery.name,
+            f"peak draw {total.peak:.2f} A is above 80% of the {limit:.2f} A rating",
+        ))
+
+    runtime = None
+    if total.average > 0:
+        runtime = battery.capacity_mah / 1000 * battery.usable_fraction / total.average * 60
+        target = robot.target_runtime_min
+        if target is not None and _over(target, runtime):
+            findings.append(Finding(
+                "PP008", WARNING, battery.name,
+                f"estimated runtime {runtime:.0f} min is under the {target:.0f} min target",
+            ))
+
+    findings.sort(key=lambda f: (f.severity != ERROR, f.code, f.subject))
+    results = tuple(
+        RailResult(rail.name, voltage_of(rail.name), current_of(rail.name))
+        for rail in robot.rails
+    )
+    return Report(robot.name, results, total, runtime, tuple(findings))
