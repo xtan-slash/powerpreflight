@@ -25,6 +25,21 @@ powerpreflight init robot.toml      # writes a starter file
 powerpreflight check robot.toml
 ```
 
+Use `powerpreflight check robot.toml --markdown` for a report that can be
+pasted into a pull request or design review. `--markdown` and `--json` cannot
+be used together.
+
+## GitHub Action
+
+The composite action checks a TOML file in CI:
+
+```yaml
+- uses: xtan-slash/powerpreflight@main
+  with:
+    file: examples/rover.toml
+    strict: "true"
+```
+
 ## Example
 
 A controller and four small servos on one linear regulator
@@ -96,7 +111,8 @@ Misspelled or irrelevant keys are rejected rather than ignored.
 | PP008 | warning | Runtime is under your target |
 
 Exit code is `0` when there are no errors, `1` for errors (or warnings with
-`--strict`), and `2` for a bad file. Add `--json` for machine-readable output.
+`--strict`), and `2` for a bad file. Add `--json` for machine-readable output
+or `--markdown` for a pull-request-ready report.
 
 ## Limits
 
