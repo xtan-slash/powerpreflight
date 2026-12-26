@@ -81,6 +81,15 @@ class Library(unittest.TestCase):
         with self.assertRaisesRegex(ConfigError, "whole number"):
             robot(dict(PACK, series=2.5))
 
+    def test_impossible_regulator_output_is_explained(self):
+        report = analyze(robot(rails=[
+            {"name": "a", "part": "lm2596", "output_voltage": 4.9},
+            {"name": "b", "part": "lm2596", "output_voltage": 5.5, "source": "a"},
+        ]))
+        messages = [f.message for f in report.findings if f.code == "PP003"]
+        self.assertEqual(len(messages), 1)
+        self.assertIn("cannot make 5.50 V from 'a'", messages[0])
+
     def test_generic_cell_needs_a_capacity(self):
         with self.assertRaisesRegex(ConfigError, "cell_capacity_mah"):
             robot({"cell": "generic-18650", "series": 3, "parallel": 1})

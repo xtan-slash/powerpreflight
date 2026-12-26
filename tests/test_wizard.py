@@ -32,7 +32,7 @@ def answer(lines):
 ARM = [
     "Arm", "", "3", "2", "2400", "", "20",
     "custom", "", "2", "5", "logic 5V",
-    "xl4016", "5", "servo 5V", "1",
+    "xl4016", "5", "1", "servo 5V",
     "",
     "arduino-uno", "1", "logic 5V",
     "Arduino Nano", "1", "2",
@@ -57,6 +57,21 @@ class Wizard(unittest.TestCase):
         self.assertEqual(data["rails"][0]["part"], "xl4016")
         self.assertEqual(data["loads"][0]["part"], "sg90")
         self.assertEqual(data["loads"][0]["rail"], "5V xl4016")
+
+    def test_a_regulator_cannot_raise_voltage(self):
+        lines = [*PACK,
+                 "lm2596", "4.9", "buck",
+                 "lm2596", "5.5", "2", "5.5", "1", "buck_2",
+                 "", "sg90", "1", "3", ""]
+        data, said = answer(lines)
+        self.assertIn("only lowers voltage", said)
+        self.assertEqual(data["rails"][1]["source"], "battery")
+
+    def test_output_above_the_full_battery_is_refused(self):
+        lines = [*PACK, "lm2596", "13", "5", "", "", "sg90", "1", "2", ""]
+        data, said = answer(lines)
+        self.assertIn("at most 12.6 V", said)
+        self.assertEqual(data["rails"][0]["output_voltage"], 5)
 
     def test_board_on_a_high_supply_uses_vin(self):
         data, said = answer([*PACK, *NO_REGULATORS, "arduino-uno", "1", "", ""])

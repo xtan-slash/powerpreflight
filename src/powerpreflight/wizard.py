@@ -126,7 +126,7 @@ def _battery(q: _Questions) -> tuple[dict, float]:
     return battery, series * entry["nominal_voltage"]
 
 
-def _rails(q: _Questions, volts: dict[str, float]) -> list[dict]:
+def _rails(q: _Questions, volts: dict[str, float], full_charge: float) -> list[dict]:
     """Ask for regulators. Adds each one's output to volts."""
     q.say("\nRegulators (buck converters and so on). Press Enter when there are no more.")
     menu = [*library.names("regulator"), "custom"]
@@ -144,7 +144,21 @@ def _rails(q: _Questions, volts: dict[str, float]) -> list[dict]:
             rail["max_current_a"] = q.number("  Continuous current rating in A")
         else:
             rail["part"] = part
-        output = q.number("  Output voltage in V", 5)
+        sources = list(volts)
+        while True:
+            output = q.number("  Output voltage in V", 5)
+            source = None
+            if len(sources) > 1:
+                q.show(sources)
+                source = q.pick("  Powered from", sources, "battery")
+            feed = source or "battery"
+            highest = full_charge if feed == "battery" else volts[feed]
+            if output < highest:
+                break
+            q.say(
+                f"  A regulator here only lowers voltage: {output:g} V cannot come from "
+                f"'{feed}', which gives at most {highest:g} V. Try again."
+            )
         taken = {library.normalise(n) for n in volts}
         suggested = _unused(f"{output:g}V {part}", taken)
         while True:
@@ -152,11 +166,6 @@ def _rails(q: _Questions, volts: dict[str, float]) -> list[dict]:
             if library.normalise(name) not in taken:
                 break
             q.say("  That name is already used.")
-        sources = list(volts)
-        source = None
-        if len(sources) > 1:
-            q.show(sources)
-            source = q.pick("  Powered from", sources, "battery")
         rails.append({"name": name, **rail, "output_voltage": output, "source": source})
         volts[name] = output
 
@@ -213,7 +222,7 @@ def run(ask: Ask, say: Say) -> str:
     robot = q.text("Robot name", "My robot")
     battery, pack_volts = _battery(q)
     volts = {"battery": pack_volts}
-    rails = _rails(q, volts)
+    rails = _rails(q, volts, round(battery["series"] * 4.2, 3))
     loads = _loads(q, volts)
 
     text = "# Made by 'powerpreflight new'. You can edit any line.\n\n"

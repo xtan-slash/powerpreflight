@@ -199,7 +199,13 @@ def analyze(robot: Robot) -> Report:
 
         if rail.type != "direct":
             headroom = source.low - rail.output_voltage
-            if headroom + _EPSILON < rail.dropout_v:
+            if source.high <= rail.output_voltage:
+                findings.append(Finding(
+                    "PP003", ERROR, rail.name,
+                    f"cannot make {rail.output_voltage:.2f} V from '{rail.source}', which "
+                    f"gives at most {source.high:.2f} V; check what it is powered from",
+                ))
+            elif headroom + _EPSILON < rail.dropout_v:
                 findings.append(Finding(
                     "PP003", ERROR, rail.name,
                     f"needs {rail.output_voltage + rail.dropout_v:.2f} V in to hold "
