@@ -7,8 +7,9 @@ import tomllib
 from functools import lru_cache
 from importlib import resources
 
-CATEGORIES = ("cell", "regulator", "load")
-ABOUT = ("description", "note", "reference")  # not passed on to the checker
+CATEGORIES = ("cell", "regulator", "driver", "load")
+# Keys that describe a part and are not passed on to the checker.
+ABOUT = ("description", "note", "reference", "group", "chemistry")
 
 
 @lru_cache(maxsize=None)
@@ -18,7 +19,7 @@ def parts() -> dict:
 
 
 def names(category: str) -> list[str]:
-    return sorted(parts()[category])
+    return sorted(parts().get(category, {}))
 
 
 def normalise(name: str) -> str:
@@ -28,11 +29,18 @@ def normalise(name: str) -> str:
 
 def lookup(category: str, name: str) -> tuple[str, dict] | None:
     key = normalise(name)
-    entry = parts()[category].get(key)
+    entry = parts().get(category, {}).get(key)
     return None if entry is None else (key, dict(entry))
 
 
-def unknown(category: str, name: str) -> str:
-    close = difflib.get_close_matches(normalise(name), names(category), n=1)
-    hint = f"did you mean '{close[0]}'?" if close else f"known: {', '.join(names(category))}"
-    return f"no {category} called '{name}' in the parts library; {hint}"
+def unknown(categories: str | tuple, name: str) -> str:
+    if isinstance(categories, str):
+        categories = (categories,)
+    known = [n for category in categories for n in names(category)]
+    close = difflib.get_close_matches(normalise(name), known, n=3)
+    hint = (
+        "did you mean " + " or ".join(f"'{n}'" for n in close) + "?"
+        if close
+        else "run 'powerpreflight parts' to see what is built in"
+    )
+    return f"no {' or '.join(categories)} called '{name}' in the parts library; {hint}"

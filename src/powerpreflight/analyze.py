@@ -6,7 +6,10 @@ Assumptions (also listed in the README):
   the pessimistic case, such as all motors stalling together.
 * A buck regulator draws input power = output power / efficiency. Peak input
   current is worked out at the lowest source voltage, where it is highest.
-* A linear regulator or a direct rail passes current straight through.
+* Boost and buck-boost converters follow the same power rule. A boost cannot
+  lower voltage, so its output follows the input once the input is higher.
+* A linear regulator, a motor driver or a direct rail passes current straight
+  through. A motor driver also loses a fixed voltage.
 * Wiring resistance, capacitors and regulator quiescent current are ignored.
 """
 
@@ -15,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from . import library
-from .config import BATTERY, Rail, Robot
+from .config import BATTERY, SWITCHING, Rail, Robot
 
 ERROR = "error"
 WARNING = "warning"
@@ -79,22 +82,112 @@ def _over(value: float, limit: float) -> bool:
 
 def _bigger_regulator(rail: Rail, amps: float, source: Volts) -> str:
     """Name a library regulator that runs from `source` and has headroom for `amps`."""
-    if rail.type != "buck":
+    if rail.type not in SWITCHING:
         return ""
+
+    def usable(entry: dict) -> bool:
+        lowest = entry.get("min_input_v", 0.0)
+        if rail.type == "buck":
+            lowest = max(lowest, rail.output_voltage + entry.get("dropout_v", 1.0))
+        if rail.type == "boost" and source.high > rail.output_voltage:
+            return False
+        return (
+            entry["type"] == rail.type
+            and entry["max_current_a"] * HEADROOM >= amps
+            and entry["max_current_a"] > rail.max_current_a
+            # A fixed-output module only fits if it makes the wanted voltage.
+            and entry.get("output_voltage", rail.output_voltage) == rail.output_voltage
+            and source.low >= lowest
+            and source.high <= entry.get("max_input_v", source.high)
+        )
+
     fits = sorted(
         (entry["max_current_a"], name)
         for name, entry in library.parts()["regulator"].items()
-        if entry["max_current_a"] * HEADROOM >= amps
-        and entry["max_current_a"] > rail.max_current_a
-        and source.low >= max(
-            rail.output_voltage + entry["dropout_v"], entry.get("min_input_v", 0.0)
-        )
-        and source.high <= entry.get("max_input_v", source.high)
+        if usable(entry)
     )
     if not fits:
         return ""
     rating, name = fits[0]
     return f"; the parts library's {name} is rated {rating:g} A"
+
+
+def _input_range(rail: Rail, source: Volts) -> list[Finding]:
+    """PP003: the supply is outside what the regulator or driver accepts."""
+    findings = []
+    if rail.max_input_v is not None and _over(source.high, rail.max_input_v):
+        findings.append(Finding(
+            "PP003", ERROR, rail.name,
+            f"takes at most {rail.max_input_v:.2f} V in, but '{rail.source}' can "
+            f"reach {source.high:.2f} V",
+            "use a part rated for this input voltage, or a lower supply",
+        ))
+    needed = rail.min_input_v or 0.0
+    if rail.type in ("buck", "linear"):
+        if source.high <= rail.output_voltage:
+            findings.append(Finding(
+                "PP003", ERROR, rail.name,
+                f"cannot make {rail.output_voltage:.2f} V from '{rail.source}', which "
+                f"gives at most {source.high:.2f} V; check what it is powered from",
+                "power it from a supply above its output voltage, or lower the output",
+            ))
+            return findings
+        needed = max(needed, rail.output_voltage + rail.dropout_v)
+    if _over(needed, source.low):
+        wanted = f" to hold {rail.output_voltage:.2f} V" if rail.output_voltage else ""
+        findings.append(Finding(
+            "PP003", ERROR, rail.name,
+            f"needs {needed:.2f} V in{wanted}, but its source can fall to "
+            f"{source.low:.2f} V",
+            "use a part that runs from a lower voltage, or a battery or upstream rail "
+            "with a higher minimum voltage",
+        ))
+    if rail.type == "boost" and _over(source.high, rail.output_voltage):
+        findings.append(Finding(
+            "PP003", ERROR, rail.name,
+            f"is a boost converter and cannot lower {source.high:.2f} V to "
+            f"{rail.output_voltage:.2f} V",
+            "use a buck or buck-boost converter here",
+        ))
+    return findings
+
+
+def _driver_channels(rail: Rail, robot: Robot) -> list[Finding]:
+    """A driver's limits are per channel, so check each motor on its own."""
+    findings = []
+    motors = 0
+    for load in robot.loads:
+        if load.rail != rail.name:
+            continue
+        motors += load.quantity
+        if _over(load.typical_a, rail.channel_a):
+            findings.append(Finding(
+                "PP001", ERROR, rail.name,
+                f"'{load.name}' draws {load.typical_a:.2f} A, over the "
+                f"{rail.channel_a:.2f} A per channel rating",
+                "use a driver with a higher current per channel",
+            ))
+        elif _over(load.peak_a, rail.channel_peak_a):
+            findings.append(Finding(
+                "PP001", ERROR, rail.name,
+                f"'{load.name}' can stall at {load.peak_a:.2f} A, over the "
+                f"{rail.channel_peak_a:.2f} A channel peak",
+                "use a driver that survives the motor's stall current, or limit the current",
+            ))
+        elif _over(load.typical_a, rail.channel_a * HEADROOM):
+            findings.append(Finding(
+                "PP002", WARNING, rail.name,
+                f"'{load.name}' draws {load.typical_a:.2f} A, above 80% of the "
+                f"{rail.channel_a:.2f} A per channel rating",
+                "use a driver with a higher current per channel, or add cooling",
+            ))
+    if motors > rail.channels:
+        findings.append(Finding(
+            "PP009", WARNING, rail.name,
+            f"{motors} motors on a {rail.channels}-channel driver",
+            "give each motor its own channel; motors sharing a channel add their current",
+        ))
+    return findings
 
 
 def _shared_supply(robot: Robot) -> list[Finding]:
@@ -107,7 +200,7 @@ def _shared_supply(robot: Robot) -> list[Finding]:
     rails = {rail.name: rail for rail in robot.rails}
 
     def node(name: str) -> str:
-        while name != BATTERY and rails[name].type == "direct":
+        while name != BATTERY and rails[name].type in ("direct", "driver"):
             name = rails[name].source
         return name
 
@@ -115,7 +208,7 @@ def _shared_supply(robot: Robot) -> list[Finding]:
     for load in robot.loads:
         attached.setdefault(node(load.rail), set()).add(load.kind)
 
-    regulators = [rail for rail in robot.rails if rail.type != "direct"]
+    regulators = [r for r in robot.rails if r.type not in ("direct", "driver")]
 
     def fed_from(name: str) -> list[str]:
         return [rail.name for rail in regulators if node(rail.source) == name]
@@ -163,16 +256,25 @@ def analyze(robot: Robot) -> Report:
         if name not in voltages:
             rail = rails[name]
             source = voltage_of(rail.source)
-            if rail.type == "direct":
-                voltages[name] = source
-            else:
-                # A regulator cannot put out more than it is fed, minus dropout.
-                out = rail.output_voltage
-                voltages[name] = Volts(
-                    min(out, max(source.low - rail.dropout_v, 0.0)),
-                    min(out, max(source.nominal - rail.dropout_v, 0.0)),
-                    min(out, max(source.high - rail.dropout_v, 0.0)),
-                )
+            out = rail.output_voltage
+
+            def output(volts: float) -> float:
+                if rail.type == "direct":
+                    return volts
+                if rail.type == "driver":
+                    return max(volts - rail.drop_v, 0.0)
+                if volts <= 0:
+                    return 0.0
+                if rail.type == "boost":
+                    return max(out, volts)
+                if rail.type == "buck-boost":
+                    return out
+                # A buck or linear cannot put out more than it is fed, minus dropout.
+                return min(out, max(volts - rail.dropout_v, 0.0))
+
+            voltages[name] = Volts(
+                output(source.low), output(source.nominal), output(source.high)
+            )
         return voltages[name]
 
     currents: dict[str, Current] = {}
@@ -199,7 +301,7 @@ def analyze(robot: Robot) -> Report:
 
     def input_current(rail: Rail) -> Current:
         out = current_of(rail.name)
-        if rail.type != "buck":
+        if rail.type not in SWITCHING:
             return out
         source = voltage_of(rail.source)
         result = voltage_of(rail.name)
@@ -209,11 +311,17 @@ def analyze(robot: Robot) -> Report:
                 return amps
             return amps * v_out / (v_in * rail.efficiency)
 
+        # Peak uses the set output voltage (the most the rail can ask for) at the
+        # lowest input, where the input current is highest.
+        v_peak = rail.output_voltage
+        if rail.type == "buck":
+            v_peak = min(v_peak, source.low)
+        elif rail.type == "boost":
+            v_peak = max(v_peak, source.low)
         return Current(
             convert(out.average, result.nominal, source.nominal),
             convert(out.busy, result.nominal, source.nominal),
-            # Use the set output voltage: the highest power the rail can ask for.
-            convert(out.peak, min(rail.output_voltage, source.low), source.low),
+            convert(out.peak, v_peak, source.low),
         )
 
     for rail in robot.rails:
@@ -221,29 +329,9 @@ def analyze(robot: Robot) -> Report:
         source = voltage_of(rail.source)
 
         if rail.type != "direct":
-            needed = max(rail.output_voltage + rail.dropout_v, rail.min_input_v or 0.0)
-            if rail.max_input_v is not None and _over(source.high, rail.max_input_v):
-                findings.append(Finding(
-                    "PP003", ERROR, rail.name,
-                    f"takes at most {rail.max_input_v:.2f} V in, but '{rail.source}' can "
-                    f"reach {source.high:.2f} V",
-                    "use a regulator rated for this input voltage, or a lower supply",
-                ))
-            if source.high <= rail.output_voltage:
-                findings.append(Finding(
-                    "PP003", ERROR, rail.name,
-                    f"cannot make {rail.output_voltage:.2f} V from '{rail.source}', which "
-                    f"gives at most {source.high:.2f} V; check what it is powered from",
-                    "power it from a supply above its output voltage, or lower the output",
-                ))
-            elif _over(needed, source.low):
-                findings.append(Finding(
-                    "PP003", ERROR, rail.name,
-                    f"needs {needed:.2f} V in to hold "
-                    f"{rail.output_voltage:.2f} V, but its source can fall to "
-                    f"{source.low:.2f} V",
-                    "use a regulator with lower dropout, or a battery or upstream rail with a higher minimum voltage",
-                ))
+            findings.extend(_input_range(rail, source))
+        if rail.type == "driver":
+            findings.extend(_driver_channels(rail, robot))
 
         if rail.max_current_a is not None:
             limit = rail.max_current_a
