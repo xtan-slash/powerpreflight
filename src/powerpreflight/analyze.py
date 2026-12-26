@@ -61,6 +61,7 @@ class Report:
     battery_current: Current
     runtime_min: float | None
     findings: tuple[Finding, ...]
+    notes: tuple[str, ...] = ()
 
     @property
     def errors(self) -> int:
@@ -200,7 +201,14 @@ def analyze(robot: Robot) -> Report:
 
         if rail.type != "direct":
             headroom = source.low - rail.output_voltage
-            if headroom + _EPSILON < rail.dropout_v:
+            if source.high <= rail.output_voltage:
+                findings.append(Finding(
+                    "PP003", ERROR, rail.name,
+                    f"cannot make {rail.output_voltage:.2f} V from '{rail.source}', which "
+                    f"gives at most {source.high:.2f} V; check what it is powered from",
+                    "power it from a supply above its output voltage, or lower the output",
+                ))
+            elif headroom + _EPSILON < rail.dropout_v:
                 findings.append(Finding(
                     "PP003", ERROR, rail.name,
                     f"needs {rail.output_voltage + rail.dropout_v:.2f} V in to hold "
@@ -292,4 +300,4 @@ def analyze(robot: Robot) -> Report:
         RailResult(rail.name, voltage_of(rail.name), current_of(rail.name))
         for rail in robot.rails
     )
-    return Report(robot.name, results, total, runtime, tuple(findings))
+    return Report(robot.name, results, total, runtime, tuple(findings), robot.notes)

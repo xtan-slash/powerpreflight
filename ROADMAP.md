@@ -2,20 +2,22 @@
 
 Priorities will follow what real users report.
 
-## 0.1 (current)
+## 0.1
 
 Budget calculation, checks PP001 to PP008, text and JSON output.
 
-## 0.2: less typing
+## 0.2 (current): less typing
 
-- Parts library (servos, motors, regulators, boards), each value linked to a
-  datasheet, with `use = "part-name"` in load and rail entries.
-- Explain each finding with a suggested fix.
+Parts library, the `new` questions, suggested fixes, Markdown reports and a
+GitHub Action.
 
-## 0.3: fits into a workflow
+## Next
 
-- GitHub Action.
-- Markdown report to paste into a pull request or design review.
+- More parts, especially motors, motor drivers and LiPo packs, with better
+  sources for the figures that are now assumed.
+
+## 0.3: easier to get
+
 - Publish to PyPI.
 
 ## 0.4: deeper checks

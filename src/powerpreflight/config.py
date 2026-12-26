@@ -11,6 +11,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import library
+
 BATTERY = "battery"
 RAIL_TYPES = ("buck", "linear", "direct")
 LOAD_KINDS = ("logic", "motor", "servo", "other")
@@ -65,6 +67,7 @@ class Robot:
     battery: Battery
     rails: tuple[Rail, ...]
     loads: tuple[Load, ...]
+    notes: tuple[str, ...] = ()  # what the parts library filled in
 
 
 class _Table:
@@ -117,6 +120,12 @@ class _Table:
             raise ConfigError(f"{self.where}: '{key}' must be at most {maximum}")
         return float(value)
 
+    def count(self, key: str) -> int:
+        value = self.number(key, positive=True)
+        if value != int(value):
+            raise ConfigError(f"{self.where}: '{key}' must be a whole number")
+        return int(value)
+
     def forbid(self, reason: str, *keys: str) -> None:
         """Reject keys that would have no effect here."""
         for key in keys:
@@ -129,7 +138,68 @@ class _Table:
             raise ConfigError(f"{self.where}: unknown key(s): {unknown}")
 
 
-def _battery(data: object) -> Battery:
+def _pack_from_cells(data: dict, notes: list[str]) -> dict:
+    """Work out pack figures from the cell type and how the cells are wired."""
+    t = _Table(data, "[battery]")
+    t.forbid(
+        "is worked out from the cells, so remove it",
+        "nominal_voltage", "min_voltage", "max_voltage", "capacity_mah", "max_discharge_a",
+    )
+    wanted = t.text("cell")
+    found = library.lookup("cell", wanted)
+    if found is None:
+        raise ConfigError(f"[battery]: {library.unknown('cell', wanted)}")
+    key, cell = found
+    series = t.count("series")
+    parallel = t.count("parallel")
+    capacity = t.number("cell_capacity_mah", cell.get("capacity_mah"), positive=True)
+    cell_min = t.number("cell_min_voltage", 3.0, positive=True)
+    rating = t.number(
+        "cell_max_a", cell.get("max_discharge_a"), required=False, positive=True
+    )
+    bms = t.number("bms_a", required=False, positive=True)
+    name = t.text("name", f"{series}S{parallel}P {key}")
+    usable = t.number("usable_fraction", 0.8, positive=True, maximum=1.0)
+    t.done()
+
+    notes.append(f"{key}: {cell['note']}")
+    if rating is None:
+        rating = capacity / 1000
+        notes.append(f"{key}: using {rating:g} A per cell")
+    limit = rating * parallel
+    if bms is not None:
+        limit = min(limit, bms)
+    return {
+        "name": name,
+        "nominal_voltage": round(series * cell["nominal_voltage"], 3),
+        "min_voltage": round(series * cell_min, 3),
+        "max_voltage": round(series * 4.2, 3),
+        "capacity_mah": capacity * parallel,
+        "max_discharge_a": round(limit, 3),
+        "usable_fraction": usable,
+    }
+
+
+def _from_library(data: object, category: str, where: str, notes: list[str]) -> object:
+    """Fill a rail or load table from its 'part'. Keys written in the file win."""
+    if not isinstance(data, dict) or "part" not in data:
+        return data
+    data = dict(data)
+    wanted = data.pop("part")
+    if not isinstance(wanted, str):
+        raise ConfigError(f"{where}: 'part' must be text")
+    found = library.lookup(category, wanted)
+    if found is None:
+        raise ConfigError(f"{where}: {library.unknown(category, wanted)}")
+    key, entry = found
+    notes.append(f"{key}: {entry['note']}")
+    values = {k: v for k, v in entry.items() if k not in library.ABOUT}
+    return {"name": key, **values, **data}
+
+
+def _battery(data: object, notes: list[str]) -> Battery:
+    if isinstance(data, dict) and "cell" in data:
+        data = _pack_from_cells(data, notes)
     t = _Table(data, "[battery]")
     battery = Battery(
         name=t.text("name", "battery"),
@@ -225,12 +295,15 @@ def parse(data: dict) -> Robot:
 
     if "battery" not in data:
         raise ConfigError("missing [battery] table")
-    battery = _battery(data.pop("battery"))
+    notes: list[str] = []
+    battery = _battery(data.pop("battery"), notes)
     rails = tuple(
-        _rail(item, i) for i, item in enumerate(_list(data.pop("rails", []), "rails"), 1)
+        _rail(_from_library(item, "regulator", f"[[rails]] #{i}", notes), i)
+        for i, item in enumerate(_list(data.pop("rails", []), "rails"), 1)
     )
     loads = tuple(
-        _load(item, i) for i, item in enumerate(_list(data.pop("loads", []), "loads"), 1)
+        _load(_from_library(item, "load", f"[[loads]] #{i}", notes), i)
+        for i, item in enumerate(_list(data.pop("loads", []), "loads"), 1)
     )
     if data:
         raise ConfigError(f"unknown section(s): {', '.join(sorted(data))}")
@@ -258,7 +331,7 @@ def parse(data: dict) -> Robot:
         if load.rail != BATTERY and load.rail not in by_name:
             raise ConfigError(f"load '{load.name}': unknown rail '{load.rail}'")
 
-    return Robot(name, target, battery, rails, loads)
+    return Robot(name, target, battery, rails, loads, tuple(dict.fromkeys(notes)))
 
 
 def load_file(path: str | Path) -> Robot:

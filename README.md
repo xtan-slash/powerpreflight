@@ -14,16 +14,77 @@ weak spots.
 - Controllers sharing a supply with motors or servos
 - Estimated battery runtime
 
+Name your parts and how they are wired, and it looks up the figures.
 No dependencies, works offline, and runs in CI. Needs Python 3.11 or newer.
 
 ## Quick start
 
 ```bash
 pip install git+https://github.com/xtan-slash/powerpreflight
-powerpreflight init robot.toml      # writes a starter file
-# edit robot.toml with your own parts
-powerpreflight check robot.toml
+powerpreflight new robot.toml
 ```
+
+`new` asks what you have and what connects to what, writes `robot.toml`, and
+checks it straight away:
+
+```text
+Cells in series (the S number): 3
+...
+Component (number or name, Enter to finish): mg996r
+  How many [1]: 3
+  Connected to:
+  1) battery
+  2) logic 5V
+  3) servo 5V
+  Number or name: 3
+```
+
+Pack voltage, capacity and current limit are worked out from the cells, and part
+figures come from a built-in library. Nothing is downloaded.
+
+To write the file yourself instead, start from `powerpreflight init robot.toml`,
+then run `powerpreflight check robot.toml`.
+
+## Parts library
+
+`powerpreflight parts` lists what is built in, with references:
+
+| Kind | Parts |
+|---|---|
+| Cells | `generic-18650`, `samsung-24e`, `samsung-25r` |
+| Regulators | `lm2596`, `xl4016` |
+| Boards | `arduino-uno`, `arduino-nano`, `esp32-devkit` |
+| Servos | `sg90`, `mg995`, `mg996r` |
+
+Anything else can be entered as `custom`, with its own figures. `new` builds
+packs from 18650 cells only; for another kind of battery, use `init`.
+
+The library values come from datasheets, other published figures and stated
+assumptions, not from measurements of your parts. Every report lists what was
+assumed. A value you write in the file replaces the library value:
+
+```toml
+[battery]
+cell = "generic-18650"
+series = 3
+parallel = 2
+cell_capacity_mah = 2400
+bms_a = 20
+
+[[rails]]
+name = "servo 5V"
+part = "xl4016"
+output_voltage = 5.0
+
+[[loads]]
+part = "mg996r"
+rail = "servo 5V"
+quantity = 3
+duty = 0.3            # moving or holding 30% of the time
+```
+
+With `cell`, the keys are `series`, `parallel`, `cell_capacity_mah` (if the
+library does not know it), `cell_max_a`, `bms_a` and `cell_min_voltage` (3.0).
 
 Use `powerpreflight check robot.toml --markdown` for a report that can be
 pasted into a pull request or design review. `--markdown` and `--json` cannot
@@ -65,7 +126,8 @@ WARNING PP007 [5V regulator] logic shares this supply with servo loads; current 
 [examples/rover.toml](examples/rover.toml) shows a design that passes.
 [examples/robot-arm.toml](examples/robot-arm.toml) describes a real robot arm that
 does not pass yet. Its figures come from datasheets and assumptions, not
-measurements.
+measurements. [examples/robot-arm-parts.toml](examples/robot-arm-parts.toml) is
+the same arm written with part names only.
 
 ## The description file
 
