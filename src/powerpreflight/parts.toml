@@ -23,6 +23,15 @@ max_discharge_a = 4.8
 note = "datasheet figures, for genuine cells only"
 reference = "https://files.elektroda.pl/588101,samsung_icr18650-24e.html"
 
+[regulator.xl4015]
+description = "XL4015 adjustable buck module"
+type = "buck"
+max_current_a = 5.0
+efficiency = 0.85
+dropout_v = 1.0
+note = "5 A is the chip rating, modules run hot near it; needs at least 8 V in, which is not checked; dropout and efficiency assumed"
+reference = "https://handsontec.com/dataspecs/IC/XL4015.pdf"
+
 [regulator.xl4016]
 description = "XL4016 adjustable buck module"
 type = "buck"
@@ -123,3 +132,13 @@ min_voltage = 7.0
 max_voltage = 20.0
 note = "board only; 7 to 12 V recommended, 20 V is the limit"
 reference = "https://arala.r-e-f.org/wp-content/uploads/2022/03/Nano-V3.0-Pro-EN_20200819.pdf"
+
+[load.tt-motor]
+description = "Yellow TT gear motor, 3 to 6 V"
+kind = "motor"
+typical_a = 0.4
+peak_a = 1.5
+min_voltage = 3.0
+max_voltage = 6.0
+note = "stall measured by Adafruit at 6 V; running current under load assumed (0.16 A with no load)"
+reference = "https://core-electronics.com.au/catalog/product/view/sku/ADA3777"

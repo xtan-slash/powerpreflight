@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Added: `xl4015` and `tt-motor` in the parts library, and overload advice that
+  names a library regulator big enough.
+- Fixed: files saved with a byte order mark or as UTF-16 are now read.
+- Fixed: no crash when redirected Windows output cannot hold a character.
+- Fixed: unrealistically large numbers are rejected instead of producing `inf`
+  or `nan`.
+- Fixed: `new` checks the target folder before asking its questions.
+
 ## 0.2.0
 
 - Added: `powerpreflight new`, which asks about your parts and wiring and writes

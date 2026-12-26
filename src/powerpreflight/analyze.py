@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from . import library
 from .config import BATTERY, Rail, Robot
 
 ERROR = "error"
@@ -74,6 +75,22 @@ class Report:
 
 def _over(value: float, limit: float) -> bool:
     return value > limit + _EPSILON
+
+
+def _bigger_regulator(rail: Rail, amps: float) -> str:
+    """Name a library regulator that would carry `amps` with headroom to spare."""
+    if rail.type != "buck":
+        return ""
+    fits = sorted(
+        (entry["max_current_a"], name)
+        for name, entry in library.parts()["regulator"].items()
+        if entry["max_current_a"] * HEADROOM >= amps
+        and entry["max_current_a"] > rail.max_current_a
+    )
+    if not fits:
+        return ""
+    rating, name = fits[0]
+    return f"; the parts library's {name} is rated {rating:g} A"
 
 
 def _shared_supply(robot: Robot) -> list[Finding]:
@@ -224,7 +241,7 @@ def analyze(robot: Robot) -> Report:
                 findings.append(Finding(
                     "PP001", ERROR, rail.name,
                     f"typical draw {out.busy:.2f} A is over the {limit:.2f} A continuous rating",
-                    "reduce the typical load or choose a regulator with a higher continuous rating",
+                    "reduce the typical load or choose a regulator with a higher continuous rating" + _bigger_regulator(rail, out.busy),
                 ))
             elif _over(out.busy, limit * HEADROOM):
                 findings.append(Finding(
@@ -237,7 +254,7 @@ def analyze(robot: Robot) -> Report:
                     "PP001", ERROR, rail.name,
                     f"peak draw {out.peak:.2f} A is over the {burst:.2f} A limit; "
                     "expect voltage dips or resets",
-                    "reduce the peak load, add local energy storage, or choose a regulator with a higher burst rating",
+                    "reduce the peak load, add local energy storage, or choose a regulator with a higher burst rating" + _bigger_regulator(rail, out.peak),
                 ))
 
         if rail.type == "linear":

@@ -52,9 +52,10 @@ then run `powerpreflight check robot.toml`.
 | Kind | Parts |
 |---|---|
 | Cells | `generic-18650`, `samsung-24e`, `samsung-25r` |
-| Regulators | `lm2596`, `xl4016` |
+| Regulators | `lm2596`, `xl4015`, `xl4016` |
 | Boards | `arduino-uno`, `arduino-nano`, `esp32-devkit` |
 | Servos | `sg90`, `mg995`, `mg996r` |
+| Motors | `tt-motor` |
 
 Anything else can be entered as `custom`, with its own figures. `new` builds
 packs from 18650 cells only; for another kind of battery, use `init`.

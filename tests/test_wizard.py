@@ -53,7 +53,7 @@ class Wizard(unittest.TestCase):
         )
 
     def test_menu_numbers_pick_parts(self):
-        data, _ = answer([*PACK, "2", "", "", "", "", "6", "3", "2", ""])
+        data, _ = answer([*PACK, "3", "", "", "", "", "6", "3", "2", ""])
         self.assertEqual(data["rails"][0]["part"], "xl4016")
         self.assertEqual(data["loads"][0]["part"], "sg90")
         self.assertEqual(data["loads"][0]["rail"], "5V xl4016")
@@ -124,6 +124,12 @@ class Commands(unittest.TestCase):
             saved = path.read_text(encoding="utf-8")
             self.assertEqual(self.run_cli(["new", str(path)])[0], 2)
             self.assertEqual(path.read_text(encoding="utf-8"), saved)
+
+    def test_missing_folder_is_reported_before_the_questions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            code, out, err = self.run_cli(["new", str(Path(folder) / "no" / "r.toml")])
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("no folder", err)
 
     def test_cancelling_writes_nothing(self):
         with tempfile.TemporaryDirectory() as folder:
