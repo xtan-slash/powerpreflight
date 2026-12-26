@@ -31,6 +31,7 @@ def format_text(report: Report) -> str:
     lines.append("")
     for f in report.findings:
         lines.append(f"{f.severity.upper():7} {f.code} [{f.subject}] {f.message}")
+        lines.append(f"         Suggestion: {f.suggestion}")
     if report.findings:
         lines.append("")
     if report.notes:
@@ -38,6 +39,55 @@ def format_text(report: Report) -> str:
         lines.extend(f"  - {note}" for note in report.notes)
         lines.append("")
     lines.append(f"{report.errors} error(s), {report.warnings} warning(s)")
+    return "\n".join(lines)
+
+
+def format_markdown(report: Report) -> str:
+    def escape(value: object) -> str:
+        return str(value).replace("|", "\\|").replace("\n", " ")
+
+    lines = [
+        f"# Power check: {escape(report.robot)}",
+        "",
+        "## Rails",
+        "",
+        "| Rail | Voltage | Typical current | Peak current |",
+        "|---|---:|---:|---:|",
+    ]
+    for rail in report.rails:
+        lines.append(
+            f"| {escape(rail.name)} | {rail.voltage.nominal:.2f} V | "
+            f"{rail.current.busy:.2f} A | {rail.current.peak:.2f} A |"
+        )
+
+    total = report.battery_current
+    runtime = f"{report.runtime_min:.0f} min" if report.runtime_min is not None else "n/a"
+    lines.extend([
+        "",
+        "## Battery",
+        "",
+        "| Average current | Typical current | Peak current | Estimated runtime |",
+        "|---:|---:|---:|---:|",
+        f"| {total.average:.2f} A | {total.busy:.2f} A | {total.peak:.2f} A | {runtime} |",
+        "",
+        "## Findings",
+        "",
+        "| Severity | Code | Subject | Finding | Suggestion |",
+        "|---|---|---|---|---|",
+    ])
+    for finding in report.findings:
+        lines.append(
+            f"| {escape(finding.severity)} | {escape(finding.code)} | "
+            f"{escape(finding.subject)} | {escape(finding.message)} | "
+            f"{escape(finding.suggestion)} |"
+        )
+    if report.notes:
+        lines.extend(["", "## From the parts library", ""])
+        lines.extend(f"- {escape(note)}" for note in report.notes)
+    lines.extend([
+        "",
+        f"**{report.errors} error(s), {report.warnings} warning(s)**",
+    ])
     return "\n".join(lines)
 
 
@@ -50,7 +100,13 @@ def format_json(report: Report) -> str:
 
 def _check(args: argparse.Namespace) -> int:
     report = analyze(load_file(args.file))
-    print(format_json(report) if args.json else format_text(report))
+    if args.markdown:
+        output = format_markdown(report)
+    elif args.json:
+        output = format_json(report)
+    else:
+        output = format_text(report)
+    print(output)
     failed = report.errors or (args.strict and report.warnings)
     return 1 if failed else 0
 
@@ -116,7 +172,9 @@ def main(argv: list[str] | None = None) -> int:
 
     check = commands.add_parser("check", help="analyze a robot description")
     check.add_argument("file")
-    check.add_argument("--json", action="store_true", help="print machine-readable output")
+    output = check.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="print machine-readable output")
+    output.add_argument("--markdown", action="store_true", help="print a Markdown report")
     check.add_argument("--strict", action="store_true", help="fail on warnings too")
     check.set_defaults(run=_check)
 

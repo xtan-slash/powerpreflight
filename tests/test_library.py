@@ -2,6 +2,7 @@ import unittest
 
 from powerpreflight import library
 from powerpreflight.analyze import analyze
+from powerpreflight.cli import format_markdown
 from powerpreflight.config import ConfigError, parse
 
 BOARD = {"name": "board", "typical_a": 0.1, "peak_a": 0.2}
@@ -61,6 +62,16 @@ class Library(unittest.TestCase):
             robot(loads=[{"part": "sg90"}, {"part": "sg90", "name": "second"}])
         )
         self.assertEqual(sum(note.startswith("sg90:") for note in report.notes), 1)
+
+    def test_markdown_report_lists_the_assumptions(self):
+        report = analyze(robot())
+        self.assertIn("## From the parts library", format_markdown(report))
+
+    def test_impossible_output_has_a_suggestion(self):
+        report = analyze(robot(rails=[
+            {"name": "a", "part": "lm2596", "output_voltage": 13},
+        ]))
+        self.assertTrue(all(f.suggestion for f in report.findings))
 
     def test_file_without_parts_has_no_notes(self):
         battery = {

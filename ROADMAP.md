@@ -8,18 +8,16 @@ Budget calculation, checks PP001 to PP008, text and JSON output.
 
 ## 0.2 (current): less typing
 
-Parts library and the `new` questions.
+Parts library, the `new` questions, suggested fixes, Markdown reports and a
+GitHub Action.
 
 ## Next
 
 - More parts, especially motors, motor drivers and LiPo packs, with better
   sources for the figures that are now assumed.
-- Explain each finding with a suggested fix.
 
-## 0.3: fits into a workflow
+## 0.3: easier to get
 
-- GitHub Action.
-- Markdown report to paste into a pull request or design review.
 - Publish to PyPI.
 
 ## 0.4: deeper checks

@@ -4,6 +4,8 @@
 
 - Added: `powerpreflight new`, which asks about your parts and wiring and writes
   the file for you.
+- Added: a suggested fix with each finding, `check --markdown`, and a GitHub
+  Action.
 - Added: a parts library (cells, regulators, boards, servos), `part` and `cell`
   keys in files, and `powerpreflight parts`.
 - Changed: `new` refuses a regulator output that its supply cannot produce, and
