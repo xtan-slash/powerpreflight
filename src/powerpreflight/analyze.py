@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from . import library
 from .config import BATTERY, Rail, Robot
 
 ERROR = "error"
@@ -74,6 +75,26 @@ class Report:
 
 def _over(value: float, limit: float) -> bool:
     return value > limit + _EPSILON
+
+
+def _bigger_regulator(rail: Rail, amps: float, source: Volts) -> str:
+    """Name a library regulator that runs from `source` and has headroom for `amps`."""
+    if rail.type != "buck":
+        return ""
+    fits = sorted(
+        (entry["max_current_a"], name)
+        for name, entry in library.parts()["regulator"].items()
+        if entry["max_current_a"] * HEADROOM >= amps
+        and entry["max_current_a"] > rail.max_current_a
+        and source.low >= max(
+            rail.output_voltage + entry["dropout_v"], entry.get("min_input_v", 0.0)
+        )
+        and source.high <= entry.get("max_input_v", source.high)
+    )
+    if not fits:
+        return ""
+    rating, name = fits[0]
+    return f"; the parts library's {name} is rated {rating:g} A"
 
 
 def _shared_supply(robot: Robot) -> list[Finding]:
@@ -200,7 +221,14 @@ def analyze(robot: Robot) -> Report:
         source = voltage_of(rail.source)
 
         if rail.type != "direct":
-            headroom = source.low - rail.output_voltage
+            needed = max(rail.output_voltage + rail.dropout_v, rail.min_input_v or 0.0)
+            if rail.max_input_v is not None and _over(source.high, rail.max_input_v):
+                findings.append(Finding(
+                    "PP003", ERROR, rail.name,
+                    f"takes at most {rail.max_input_v:.2f} V in, but '{rail.source}' can "
+                    f"reach {source.high:.2f} V",
+                    "use a regulator rated for this input voltage, or a lower supply",
+                ))
             if source.high <= rail.output_voltage:
                 findings.append(Finding(
                     "PP003", ERROR, rail.name,
@@ -208,10 +236,10 @@ def analyze(robot: Robot) -> Report:
                     f"gives at most {source.high:.2f} V; check what it is powered from",
                     "power it from a supply above its output voltage, or lower the output",
                 ))
-            elif headroom + _EPSILON < rail.dropout_v:
+            elif _over(needed, source.low):
                 findings.append(Finding(
                     "PP003", ERROR, rail.name,
-                    f"needs {rail.output_voltage + rail.dropout_v:.2f} V in to hold "
+                    f"needs {needed:.2f} V in to hold "
                     f"{rail.output_voltage:.2f} V, but its source can fall to "
                     f"{source.low:.2f} V",
                     "use a regulator with lower dropout, or a battery or upstream rail with a higher minimum voltage",
@@ -224,7 +252,7 @@ def analyze(robot: Robot) -> Report:
                 findings.append(Finding(
                     "PP001", ERROR, rail.name,
                     f"typical draw {out.busy:.2f} A is over the {limit:.2f} A continuous rating",
-                    "reduce the typical load or choose a regulator with a higher continuous rating",
+                    "reduce the typical load or choose a regulator with a higher continuous rating" + _bigger_regulator(rail, out.busy, source),
                 ))
             elif _over(out.busy, limit * HEADROOM):
                 findings.append(Finding(
@@ -237,7 +265,7 @@ def analyze(robot: Robot) -> Report:
                     "PP001", ERROR, rail.name,
                     f"peak draw {out.peak:.2f} A is over the {burst:.2f} A limit; "
                     "expect voltage dips or resets",
-                    "reduce the peak load, add local energy storage, or choose a regulator with a higher burst rating",
+                    "reduce the peak load, add local energy storage, or choose a regulator with a higher burst rating" + _bigger_regulator(rail, out.peak, source),
                 ))
 
         if rail.type == "linear":

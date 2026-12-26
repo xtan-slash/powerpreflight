@@ -16,6 +16,7 @@ from . import library
 BATTERY = "battery"
 RAIL_TYPES = ("buck", "linear", "direct")
 LOAD_KINDS = ("logic", "motor", "servo", "other")
+LARGEST = 1e15  # far beyond any robot; keeps the sums from overflowing
 
 
 class ConfigError(ValueError):
@@ -44,6 +45,8 @@ class Rail:
     efficiency: float
     dropout_v: float
     max_dissipation_w: float
+    min_input_v: float | None = None
+    max_input_v: float | None = None
 
 
 @dataclass(frozen=True)
@@ -111,6 +114,8 @@ class _Table:
             return None
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ConfigError(f"{self.where}: '{key}' must be a number")
+        if isinstance(value, int) and abs(value) > LARGEST:
+            raise ConfigError(f"{self.where}: '{key}' is unrealistically large")
         if not math.isfinite(value):
             raise ConfigError(f"{self.where}: '{key}' must be a finite number")
         if value < 0 or (positive and value == 0):
@@ -118,6 +123,8 @@ class _Table:
             raise ConfigError(f"{self.where}: '{key}' must be {need}")
         if maximum is not None and value > maximum:
             raise ConfigError(f"{self.where}: '{key}' must be at most {maximum}")
+        if value > LARGEST:
+            raise ConfigError(f"{self.where}: '{key}' is unrealistically large")
         return float(value)
 
     def count(self, key: str) -> int:
@@ -227,6 +234,7 @@ def _rail(data: object, index: int) -> Rail:
         t.forbid(
             "does not apply to a direct rail",
             "output_voltage", "efficiency", "dropout_v", "max_dissipation_w",
+            "min_input_v", "max_input_v",
         )
     elif kind == "linear":
         t.forbid("only applies to a buck rail", "efficiency")
@@ -238,6 +246,8 @@ def _rail(data: object, index: int) -> Rail:
     efficiency = t.number("efficiency", 0.85, positive=True, maximum=1.0)
     dropout_v = t.number("dropout_v", 1.0 if regulated else 0.0)
     max_dissipation_w = t.number("max_dissipation_w", 1.0, positive=True)
+    min_input_v = t.number("min_input_v", required=False, positive=True)
+    max_input_v = t.number("max_input_v", required=False, positive=True)
     t.done()
     if name == BATTERY:
         raise ConfigError("a rail cannot be named 'battery'")
@@ -247,7 +257,7 @@ def _rail(data: object, index: int) -> Rail:
         raise ConfigError(f"rail '{name}': peak_current_a is lower than max_current_a")
     return Rail(
         name, kind, source, output_voltage, max_current_a, peak_current_a,
-        efficiency, dropout_v, max_dissipation_w,
+        efficiency, dropout_v, max_dissipation_w, min_input_v, max_input_v,
     )
 
 
@@ -337,7 +347,10 @@ def parse(data: dict) -> Robot:
 def load_file(path: str | Path) -> Robot:
     try:
         with open(path, "rb") as handle:
-            data = tomllib.load(handle)
+            raw = handle.read()
+        # Notepad and PowerShell can save with a byte order mark or as UTF-16.
+        utf16 = raw.startswith((b"\xff\xfe", b"\xfe\xff"))
+        data = tomllib.loads(raw.decode("utf-16" if utf16 else "utf-8-sig"))
     except OSError as exc:
         raise ConfigError(f"cannot read {path}: {exc.strerror}") from exc
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:

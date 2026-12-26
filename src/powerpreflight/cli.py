@@ -5,13 +5,14 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tomllib
 from dataclasses import asdict
 from importlib import resources
 from pathlib import Path
 
 from . import __version__, library, wizard
 from .analyze import Report, analyze
-from .config import ConfigError, load_file
+from .config import ConfigError, load_file, parse
 
 
 def format_text(report: Report) -> str:
@@ -130,23 +131,26 @@ def _new(args: argparse.Namespace) -> int:
     if Path(args.file).exists():
         print(f"error: {args.file} already exists; not overwriting it", file=sys.stderr)
         return 2
+    if not Path(args.file).parent.is_dir():
+        print(f"error: no folder to put {args.file} in", file=sys.stderr)
+        return 2
     try:
         text = wizard.run(input, print)
     except (EOFError, KeyboardInterrupt):
         print("\nCancelled; nothing was written.", file=sys.stderr)
         return 2
+    report = analyze(parse(tomllib.loads(text)))  # never save a file that will not load
     try:
         with open(args.file, "x", encoding="utf-8") as handle:
             handle.write(text)
     except OSError as exc:
         print(f"error: cannot write {args.file}: {exc.strerror}", file=sys.stderr)
         return 2
-    report = analyze(load_file(args.file))
     print(f"\nSaved to {args.file}\n")
     print(format_text(report))
     print(
-        "\nThis assumes every part runs all the time. To change that, add a line such as\n"
-        f"'duty = 0.3' to a load in {args.file}, then run: powerpreflight check {args.file}"
+        "\nThe runtime estimate assumes every part runs all the time. To change that, add\n"
+        f"'duty = 0.3' to a load in {args.file}. Peak checks stay the same."
     )
     return 1 if report.errors else 0
 
@@ -188,6 +192,11 @@ def main(argv: list[str] | None = None) -> int:
 
     parts = commands.add_parser("parts", help="list the built-in parts")
     parts.set_defaults(run=_parts)
+
+    # A Windows file or pipe may not hold every character; do not crash on one.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
 
     args = parser.parse_args(argv)
     try:

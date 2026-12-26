@@ -10,6 +10,7 @@ from . import library
 
 Ask = Callable[[str], str]
 Say = Callable[[str], None]
+LARGEST = 1e6  # no hobby or research robot needs a bigger answer
 
 
 class _Questions:
@@ -49,7 +50,7 @@ class _Questions:
                 value = float(answer)
             except ValueError:
                 value = math.nan
-            if math.isfinite(value) and value > 0 and (not whole or value == int(value)):
+            if 0 < value <= LARGEST and (not whole or value == int(value)):
                 return int(value) if whole else value
             self.say("  Please type a " + ("whole " if whole else "") + "number above 0.")
 
