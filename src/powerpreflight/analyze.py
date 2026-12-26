@@ -284,7 +284,7 @@ def analyze(robot: Robot) -> Report:
             findings.append(Finding(
                 "PP008", WARNING, battery.name,
                 f"estimated runtime {runtime:.0f} min is under the {target:.0f} min target",
-                "use more battery capacity, reduce the average load, or increase the usable runtime target",
+                "use more battery capacity, reduce the average load, or lower the runtime target",
             ))
 
     findings.sort(key=lambda f: (f.severity != ERROR, f.code, f.subject))

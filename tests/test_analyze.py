@@ -101,6 +101,11 @@ class Checks(unittest.TestCase):
                 with self.subTest(code=finding.code):
                     self.assertTrue(finding.suggestion.strip())
 
+    def test_short_runtime_advice_lowers_the_target(self):
+        report = run(robot={"target_runtime_min": 10000})
+        advice = next(f.suggestion for f in report.findings if f.code == "PP008")
+        self.assertIn("lower the runtime target", advice)
+
     def test_typical_overload(self):
         self.assertIn(("PP001", "error"), codes(run(loads=[load(typical_a=3.5, peak_a=3.5)])))
 
