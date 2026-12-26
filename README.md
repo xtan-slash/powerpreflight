@@ -146,6 +146,7 @@ volts, currents in amps, and load currents are per item.
 | | `output_voltage`, `max_current_a` | Required for `buck` and `linear` |
 | | `peak_current_a` | Short-burst rating (`max_current_a`) |
 | | `dropout_v` | Input headroom needed (1.0) |
+| | `min_input_v`, `max_input_v` | Input range the regulator runs from (not checked if left out) |
 | | `efficiency` | `buck` only (0.85) |
 | | `max_dissipation_w` | `linear` only (1.0) |
 | `[[loads]]` | `name`, `typical_a`, `peak_a` | Use stall current as peak for motors |
@@ -166,7 +167,7 @@ Misspelled or irrelevant keys are rejected rather than ignored.
 |---|---|---|
 | PP001 | error | Rail draw is over its rating |
 | PP002 | warning | Rail typical draw is above 80% of its rating |
-| PP003 | error | Regulator drops out at the lowest source voltage |
+| PP003 | error | Regulator input is too low to hold the output, or above its rating |
 | PP004 | error | Load supply voltage is out of its range |
 | PP005 | warning | Linear regulator heat is above your limit |
 | PP006 | error or warning | Battery peak draw is over, or above 80% of, its rating |

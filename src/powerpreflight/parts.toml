@@ -29,7 +29,9 @@ type = "buck"
 max_current_a = 5.0
 efficiency = 0.85
 dropout_v = 1.0
-note = "5 A is the chip rating, modules run hot near it; needs at least 8 V in, which is not checked; dropout and efficiency assumed"
+min_input_v = 8.0
+max_input_v = 36.0
+note = "5 A is the chip rating, modules run hot near it; runs from 8 to 36 V in; dropout and efficiency assumed"
 reference = "https://handsontec.com/dataspecs/IC/XL4015.pdf"
 
 [regulator.xl4016]
@@ -38,7 +40,9 @@ type = "buck"
 max_current_a = 8.0
 efficiency = 0.85
 dropout_v = 1.0
-note = "8 A from a module datasheet, fan needed above 65 C; dropout and efficiency assumed"
+min_input_v = 5.0
+max_input_v = 40.0
+note = "8 A and 5 to 40 V in from a module datasheet, fan needed above 65 C; dropout and efficiency assumed"
 reference = "https://www.mikrocontroller.net/attachment/534859/XL4016_Step_Down_Buck_DC_DC_Converter.pdf"
 
 [regulator.lm2596]
@@ -47,6 +51,8 @@ type = "buck"
 max_current_a = 3.0
 efficiency = 0.8
 dropout_v = 1.5
+min_input_v = 4.5
+max_input_v = 40.0
 note = "3 A is the chip rating, small modules run hot below it; dropout and efficiency assumed"
 reference = "https://www.ti.com/product/LM2596"
 

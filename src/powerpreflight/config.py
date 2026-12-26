@@ -45,6 +45,8 @@ class Rail:
     efficiency: float
     dropout_v: float
     max_dissipation_w: float
+    min_input_v: float | None = None
+    max_input_v: float | None = None
 
 
 @dataclass(frozen=True)
@@ -232,6 +234,7 @@ def _rail(data: object, index: int) -> Rail:
         t.forbid(
             "does not apply to a direct rail",
             "output_voltage", "efficiency", "dropout_v", "max_dissipation_w",
+            "min_input_v", "max_input_v",
         )
     elif kind == "linear":
         t.forbid("only applies to a buck rail", "efficiency")
@@ -243,6 +246,8 @@ def _rail(data: object, index: int) -> Rail:
     efficiency = t.number("efficiency", 0.85, positive=True, maximum=1.0)
     dropout_v = t.number("dropout_v", 1.0 if regulated else 0.0)
     max_dissipation_w = t.number("max_dissipation_w", 1.0, positive=True)
+    min_input_v = t.number("min_input_v", required=False, positive=True)
+    max_input_v = t.number("max_input_v", required=False, positive=True)
     t.done()
     if name == BATTERY:
         raise ConfigError("a rail cannot be named 'battery'")
@@ -252,7 +257,7 @@ def _rail(data: object, index: int) -> Rail:
         raise ConfigError(f"rail '{name}': peak_current_a is lower than max_current_a")
     return Rail(
         name, kind, source, output_voltage, max_current_a, peak_current_a,
-        efficiency, dropout_v, max_dissipation_w,
+        efficiency, dropout_v, max_dissipation_w, min_input_v, max_input_v,
     )
 
 

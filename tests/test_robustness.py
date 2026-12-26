@@ -62,6 +62,30 @@ class Advice(unittest.TestCase):
         self.assertIn("xl4016", self.overload("lm2596", 5))
         self.assertIn("xl4015", self.overload("lm2596", 4))
 
+    def test_never_names_a_regulator_the_supply_cannot_run(self):
+        report = analyze(parse({
+            "battery": {"cell": "generic-18650", "series": 2, "parallel": 2,
+                        "cell_capacity_mah": 2400},
+            "rails": [{"name": "s", "part": "lm2596", "output_voltage": 4.5}],
+            "loads": [{"name": "servos", "rail": "s", "typical_a": 1, "peak_a": 4}],
+        }))
+        advice = next(f.suggestion for f in report.findings if f.code == "PP001")
+        self.assertNotIn("xl4015", advice)  # needs 8 V; a 2S pack falls to 6 V
+        self.assertIn("xl4016", advice)
+
+    def test_input_range_is_checked_once_each_way(self):
+        for series, words in ((2, "needs 8.00 V in"), (10, "takes at most 36.00 V")):
+            with self.subTest(series=series):
+                report = analyze(parse({
+                    "battery": {"cell": "generic-18650", "series": series, "parallel": 1,
+                                "cell_capacity_mah": 2400},
+                    "rails": [{"name": "s", "part": "xl4015", "output_voltage": 5}],
+                    "loads": [{"name": "b", "rail": "s", "typical_a": 0.1, "peak_a": 0.2}],
+                }))
+                found = [f.message for f in report.findings if f.code == "PP003"]
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(words, found[0])
+
     def test_no_name_when_nothing_is_big_enough(self):
         self.assertNotIn("parts library", self.overload("xl4016", 20))
 

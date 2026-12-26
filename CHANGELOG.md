@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Added: `xl4015` and `tt-motor` in the parts library, and overload advice that
-  names a library regulator big enough.
+  names a library regulator big enough that can run from the same supply.
+- Added: regulator input range (`min_input_v`, `max_input_v`), checked by PP003.
 - Fixed: files saved with a byte order mark or as UTF-16 are now read.
 - Fixed: no crash when redirected Windows output cannot hold a character.
 - Fixed: unrealistically large numbers are rejected instead of producing `inf`
