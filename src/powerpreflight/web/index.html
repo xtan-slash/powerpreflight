@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>PowerPreflight: check your robot's power</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9 0 2 9h5l-1 7 8-10H8z' fill='%23a56300'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>PowerPreflight</h1>
+    <p>Check your robot's power before you wire it.</p>
+  </div>
+  <div class="tools">
+    <select id="example" aria-label="Load an example"></select>
+    <button type="button" id="open">Open file</button>
+    <input type="file" id="file" accept=".toml" hidden>
+    <button type="button" id="save">Save file</button>
+    <button type="button" id="report">Save report</button>
+    <button type="button" id="reset">Start over</button>
+    <button type="button" id="ask" class="primary">Ask the AI helper</button>
+  </div>
+</header>
+<p id="status" role="status" hidden></p>
+<main>
+  <div id="bench">
+    <section id="battery" aria-labelledby="h-battery"></section>
+    <section id="supplies" aria-labelledby="h-supplies"></section>
+    <section id="loads" aria-labelledby="h-loads"></section>
+  </div>
+  <div id="result" aria-live="polite"></div>
+</main>
+<a id="jump" href="#result" hidden></a>
+<aside id="chat" aria-label="AI helper" hidden></aside>
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+<script src="chat.js"></script>
+</body>
+</html>

@@ -31,6 +31,8 @@ class Library(unittest.TestCase):
                         robot(battery)
                     elif category == "regulator":
                         robot(rails=[{"part": name, "output_voltage": 5}])
+                    elif category == "driver":
+                        robot(rails=[{"part": name, "name": "driver"}])
                     else:
                         robot(loads=[{"part": name}])
 

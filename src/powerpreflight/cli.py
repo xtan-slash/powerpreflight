@@ -155,6 +155,13 @@ def _new(args: argparse.Namespace) -> int:
     return 1 if report.errors else 0
 
 
+def _ui(args: argparse.Namespace) -> int:
+    from .server import serve  # imported here: server uses this module
+
+    serve(args.port, not args.no_browser)
+    return 0
+
+
 def _parts(args: argparse.Namespace) -> int:
     for category in library.CATEGORIES:
         print(f"{category}s")
@@ -189,6 +196,11 @@ def main(argv: list[str] | None = None) -> int:
     new = commands.add_parser("new", help="answer questions about your parts and wiring")
     new.add_argument("file", nargs="?", default="robot.toml")
     new.set_defaults(run=_new)
+
+    ui = commands.add_parser("ui", help="open the point-and-click app (works offline)")
+    ui.add_argument("--port", type=int, default=8765)
+    ui.add_argument("--no-browser", action="store_true", help="do not open a browser")
+    ui.set_defaults(run=_ui)
 
     parts = commands.add_parser("parts", help="list the built-in parts")
     parts.set_defaults(run=_parts)

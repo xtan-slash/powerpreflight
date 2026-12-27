@@ -1,0 +1,109 @@
+/* A bench instrument: cool greys, engineering lettering, and colour that only
+   ever means status (red problem, amber check, green fine). */
+:root {
+  --bg: #eef1f3; --panel: #fff; --ink: #16232c; --muted: #566874; --line: #c9d4da;
+  --bad: #b8242a; --warn: #8f5900; --ok: #17704a; --focus: #1f6feb;
+  --display: "Bahnschrift", "DIN Alternate", "Barlow", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10181e; --panel: #18242c; --ink: #e4ecf0; --muted: #9bafba; --line: #32434e;
+    --bad: #ff8085; --warn: #f2b445; --ok: #5fce99; --focus: #7db1ff;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+h1, h2, h3, dd, .verdict { font-family: var(--display); }
+h1 { margin: 0; font-size: 1.6rem; }
+h2 { margin: 0 0 12px; font-size: 1.2rem; }
+h3 { margin: 20px 0 8px; font-size: 1rem; }
+p { margin: 6px 0; }
+a { color: inherit; }
+header {
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+  padding: 14px 20px; background: var(--panel); border-bottom: 2px solid var(--ink);
+}
+header p { margin: 0; color: var(--muted); }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+button, input, select, textarea {
+  font: inherit; color: inherit; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 4px; padding: 7px 10px; min-width: 0;
+}
+button, select { cursor: pointer; }
+button:hover, select:hover { border-color: var(--ink); }
+button.primary { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+button.link { border: 0; background: none; padding: 0; color: var(--muted); text-decoration: underline; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+#status { margin: 0; padding: 8px 20px; background: var(--ink); color: var(--panel); }
+main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; padding: 20px; max-width: 1400px; margin: 0 auto; align-items: start; }
+#bench { display: grid; gap: 16px; }
+section, #result { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 16px; }
+#result { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+label { display: flex; flex-direction: column; gap: 3px; font-size: .85rem; color: var(--muted); justify-content: flex-end; }
+label input, label select { color: var(--ink); font-size: .95rem; width: 100%; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
+.fields.three { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.hint { color: var(--muted); font-size: .85rem; }
+article { border-top: 1px solid var(--line); padding: 12px 0; }
+.row { display: flex; gap: 12px; justify-content: space-between; align-items: baseline; }
+summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
+#search { width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chips button { padding: 3px 10px; font-size: .85rem; border-radius: 99px; }
+.chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.picker { list-style: none; margin: 0 0 10px; padding: 0; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; }
+.picker li + li { border-top: 1px solid var(--line); }
+.picker li.hint { padding: 8px 10px; }
+.picker button { display: flex; width: 100%; justify-content: space-between; gap: 12px; text-align: left; border: 0; border-radius: 0; }
+.picker button:hover { background: var(--bg); }
+.picker small { color: var(--muted); white-space: nowrap; }
+.verdict { font-size: 1.7rem; line-height: 1.2; margin-bottom: 14px; }
+.verdict.bad { color: var(--bad); }
+.verdict.warn { color: var(--warn); }
+.verdict.ok { color: var(--ok); }
+.findings { list-style: none; margin: 0; padding: 0; }
+.findings li { border-left: 5px solid var(--warn); padding: 2px 0 2px 12px; margin-bottom: 12px; }
+.findings li.bad { border-color: var(--bad); }
+.findings p { margin: 0; }
+.findings .fix, .findings small { color: var(--muted); }
+.numbers { display: flex; flex-wrap: wrap; gap: 14px 28px; margin: 16px 0 10px; }
+.numbers dt { color: var(--muted); font-size: .85rem; }
+.numbers dd { margin: 0; font-size: 1.35rem; }
+.meter { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--ok); }
+.meter span.warn { background: var(--warn); }
+.meter span.bad { background: var(--bad); }
+.diagram { overflow: auto; }
+.diagram svg { display: block; max-width: 100%; min-width: min(560px, 100%); height: auto; }
+.wire { fill: none; stroke: var(--ok); }
+.wire.warn { stroke: var(--warn); }
+.wire.bad { stroke: var(--bad); }
+.node rect { fill: var(--panel); stroke: var(--ink); stroke-width: 1; }
+.node.warn rect { stroke: var(--warn); stroke-width: 2.5; }
+.node.bad rect { stroke: var(--bad); stroke-width: 2.5; }
+.node text { fill: var(--muted); font-size: 11px; }
+.node text.title { fill: var(--ink); font-size: 12.5px; font-family: var(--display); }
+.sources { padding-left: 18px; font-size: .85rem; overflow-wrap: anywhere; }
+#jump { display: none; }
+#chat {
+  position: fixed; inset: 0 0 0 auto; width: min(440px, 100%); z-index: 10;
+  display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  background: var(--panel); border-left: 2px solid var(--ink); overflow: auto;
+}
+#chat .log { flex: 1; min-height: 160px; overflow: auto; border-block: 1px solid var(--line); padding: 8px 0; }
+#chat .message { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 12px; }
+#chat .message.you { background: var(--bg); padding: 8px 10px; border-radius: 4px; }
+#chat .message.error { color: var(--bad); }
+#chat textarea { width: 100%; resize: vertical; }
+#chat .check { flex-direction: row; justify-content: flex-start; align-items: center; gap: 6px; }
+#chat .check input { width: auto; }
+@media (max-width: 860px) {
+  main { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 70px; }
+  #result { position: static; max-height: none; }
+  #jump { display: block; position: fixed; inset: auto 0 0 0; padding: 14px; text-align: center; background: var(--ink); color: var(--panel); border-top: 4px solid var(--ok); }
+  #jump.warn { border-color: var(--warn); }
+  #jump.bad { border-color: var(--bad); }
+}

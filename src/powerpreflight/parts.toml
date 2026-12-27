@@ -57,6 +57,7 @@ note = "3 A is the chip rating, small modules run hot below it; dropout and effi
 reference = "https://www.ti.com/product/LM2596"
 
 [load.mg995]
+group = "servo"
 description = "MG995 metal gear servo"
 kind = "servo"
 typical_a = 0.9
@@ -68,6 +69,7 @@ note = "published stall figures differ (about 1.2 to 2.5 A), upper end used; run
 reference = "https://shillehtek.com/blogs/shillehtek-product-manuals/mg995-metal-gear-servo-motor-12kg-high-torque-180-degree-diy-manual"
 
 [load.mg996r]
+group = "servo"
 description = "MG996R metal gear servo"
 kind = "servo"
 typical_a = 0.9
@@ -79,6 +81,7 @@ note = "datasheet running (upper end) and stall current at 6 V; idle current ass
 reference = "https://people.ece.cornell.edu/land/courses/ece4760/FinalProjects/f2017/kmv48_rp625/kmv48_rp625/kmv48_rp625/MG996RTowerPro.pdf"
 
 [load.sg90]
+group = "servo"
 description = "SG90 micro servo"
 kind = "servo"
 typical_a = 0.25
@@ -90,6 +93,7 @@ note = "upper end of published figures, which differ between makers"
 reference = "https://www.yorku.ca/professor/drsmith/?p=4620"
 
 [load.arduino-uno]
+group = "board"
 description = "Arduino Uno powered through the 5V pin"
 kind = "logic"
 typical_a = 0.05
@@ -100,6 +104,7 @@ note = "board only, about 47 mA measured by others; peak and voltage window assu
 reference = "https://www.arrow.com/fr-fr/research-and-events/articles/arduino-sleep-mode-for-power-savings"
 
 [load.arduino-uno-vin]
+group = "board"
 description = "Arduino Uno powered through VIN or the barrel jack"
 kind = "logic"
 typical_a = 0.05
@@ -110,6 +115,7 @@ note = "board only; 7 to 12 V recommended, 20 V is the limit"
 reference = "https://shop.pimoroni.com/en-eu/products/arduino-uno-rev3"
 
 [load.arduino-nano]
+group = "board"
 description = "Arduino Nano powered through the 5V pin"
 kind = "logic"
 typical_a = 0.02
@@ -120,6 +126,7 @@ note = "board only, about 20 mA idle; peak and voltage window assumed"
 reference = "https://dev.to/carolineee/how-much-current-does-arduino-nano-need-to-power-on-4gbd"
 
 [load.esp32-devkit]
+group = "board"
 description = "ESP32 development board powered at 5 V"
 kind = "logic"
 typical_a = 0.15
@@ -130,6 +137,7 @@ note = "peak is Espressif's minimum supply current; typical current and voltage 
 reference = "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/esp-hardware-design-guidelines-en-master-esp32.pdf"
 
 [load.arduino-nano-vin]
+group = "board"
 description = "Arduino Nano powered through VIN"
 kind = "logic"
 typical_a = 0.02
@@ -140,6 +148,7 @@ note = "board only; 7 to 12 V recommended, 20 V is the limit"
 reference = "https://arala.r-e-f.org/wp-content/uploads/2022/03/Nano-V3.0-Pro-EN_20200819.pdf"
 
 [load.tt-motor]
+group = "motor"
 description = "Yellow TT gear motor, 3 to 6 V"
 kind = "motor"
 typical_a = 0.4
@@ -148,3 +157,15 @@ min_voltage = 3.0
 max_voltage = 6.0
 note = "stall measured by Adafruit at 6 V; running current under load assumed (0.16 A with no load)"
 reference = "https://core-electronics.com.au/catalog/product/view/sku/ADA3777"
+
+[driver.l298n]
+type = "driver"
+description = "L298N dual H-bridge motor driver"
+channels = 2
+channel_a = 2.0
+channel_peak_a = 3.0
+drop_v = 1.8
+min_input_v = 4.8
+max_input_v = 46.0
+note = "chip figures: about 1.8 V lost at 1 A, up to 4.9 V at 2 A; 2 A needs a good heatsink, and modules may allow less input voltage"
+reference = "https://www.st.com/resource/en/datasheet/l298.pdf"
