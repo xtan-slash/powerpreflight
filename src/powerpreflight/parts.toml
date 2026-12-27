@@ -789,9 +789,10 @@ type = "driver"
 description = "VNH5019 motor driver"
 channels = 1
 channel_a = 12.0
+channel_peak_a = 30.0
 min_input_v = 5.5
 max_input_v = 24.0
-note = "Pololu's carrier board figures; the small voltage drop is ignored; no peak rating given, so the continuous one is used"
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
 reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
 
 [driver.a4988]

@@ -89,6 +89,11 @@ class Server(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.ask("GET", path)[0], 404)
 
+    def test_a_second_app_takes_another_port(self):
+        second = make_server(self.port)
+        self.addCleanup(second.server_close)
+        self.assertNotEqual(second.server_address[1], self.port)
+
     def test_checks_a_design(self):
         status, data = self.ask(
             "POST", "/api/check", json.dumps(DESIGN), {"Content-Type": "application/json"}

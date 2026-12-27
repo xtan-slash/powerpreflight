@@ -28,3 +28,5 @@ python -m unittest discover -s tests
   source. To add a part, edit `src/powerpreflight/parts.toml` and say in its
   `note` what is assumed.
 - Keep the project free of runtime dependencies unless there is a strong reason.
+- The app and website share the screen in `src/powerpreflight/web/`; all sums stay
+  in Python. Build the website with `python tools/build_site.py site`.

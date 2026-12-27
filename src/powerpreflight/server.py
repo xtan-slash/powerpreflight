@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
@@ -67,11 +68,16 @@ class Handler(BaseHTTPRequestHandler):
         pass  # keep the terminal quiet
 
 
+class Server(ThreadingHTTPServer):
+    # On Windows, "reusing" an address lets two apps listen on the same port.
+    allow_reuse_address = sys.platform != "win32"
+
+
 def make_server(port: int) -> ThreadingHTTPServer:
     try:
-        return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        return Server(("127.0.0.1", port), Handler)
     except OSError:  # port in use: take any free one
-        return ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        return Server(("127.0.0.1", 0), Handler)
 
 
 def serve(port: int, open_browser: bool) -> None:
