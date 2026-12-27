@@ -163,13 +163,22 @@ def _ui(args: argparse.Namespace) -> int:
 
 
 def _parts(args: argparse.Namespace) -> int:
+    wanted = " ".join(args.search)
+    matches = set(library.search(wanted, library.CATEGORIES)) if wanted else None
+    shown = 0
     for category in library.CATEGORIES:
+        names = [n for n in library.names(category) if matches is None or n in matches]
+        if not names:
+            continue
         print(f"{category}s")
-        for name in library.names(category):
+        for name in names:
             entry = library.parts()[category][name]
-            print(f"  {name:18} {entry['description']}")
+            shown += 1
+            print(f"  {name:22} {entry['description']}")
             if "reference" in entry:
-                print(f"  {'':18} {entry['reference']}")
+                print(f"  {'':22} {entry['reference']}")
+    if not shown:
+        print(f"no built-in part matches '{wanted}'")
     return 0
 
 
@@ -203,6 +212,7 @@ def main(argv: list[str] | None = None) -> int:
     ui.set_defaults(run=_ui)
 
     parts = commands.add_parser("parts", help="list the built-in parts")
+    parts.add_argument("search", nargs="*", help="only parts matching these words")
     parts.set_defaults(run=_parts)
 
     # A Windows file or pipe may not hold every character; do not crash on one.

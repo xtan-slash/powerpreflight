@@ -102,13 +102,14 @@ def _bigger_regulator(rail: Rail, amps: float, source: Volts) -> str:
         )
 
     fits = sorted(
-        (entry["max_current_a"], name)
+        # At the same rating, name an adjustable module before a fixed one.
+        (entry["max_current_a"], "output_voltage" in entry, name)
         for name, entry in library.parts()["regulator"].items()
         if usable(entry)
     )
     if not fits:
         return ""
-    rating, name = fits[0]
+    rating, _, name = fits[0]
     return f"; the parts library's {name} is rated {rating:g} A"
 
 

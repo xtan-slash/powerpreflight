@@ -33,6 +33,19 @@ def lookup(category: str, name: str) -> tuple[str, dict] | None:
     return None if entry is None else (key, dict(entry))
 
 
+def search(words: str, categories: tuple) -> list[str]:
+    """Names whose name, description or group contains every word."""
+    wanted = words.lower().split()
+    found = []
+    for category in categories:
+        for name in names(category):
+            entry = parts()[category][name]
+            text = f"{name} {entry['description']} {entry.get('group', '')}".lower()
+            if wanted and all(word in text for word in wanted):
+                found.append(name)
+    return found
+
+
 def unknown(categories: str | tuple, name: str) -> str:
     if isinstance(categories, str):
         categories = (categories,)

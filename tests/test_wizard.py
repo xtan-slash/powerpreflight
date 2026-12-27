@@ -95,7 +95,7 @@ class Wizard(unittest.TestCase):
 
     def test_mistakes_are_asked_again(self):
         lines = ["", "", "three", "3", "2", "2400", "", "", "",
-                 "mg996", "mg996r", "1.5", "1", "", ""]
+                 "mg969r", "mg996r", "1.5", "1", "", ""]
         data, said = answer(lines)
         self.assertIn("did you mean 'mg996r'", said)
         self.assertEqual(data["battery"]["series"], 3)
@@ -144,6 +144,35 @@ class Commands(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("mg996r", out)
         self.assertIn("xl4016", out)
+
+
+class LongLists(unittest.TestCase):
+    def test_search_word_lists_matches_to_pick_by_number(self):
+        data, said = answer([*PACK, "", "mg90", "1", "2", "", ""])
+        self.assertIn("1) mg90s", said)
+        self.assertEqual(data["loads"][0]["part"], "mg90s")
+
+    def test_driver_and_fixed_output_regulator(self):
+        data, said = answer([
+            *PACK,
+            "pololu-d24v50f5", "",             # fixed output: no voltage asked
+            "tb6612fng", "2", "",              # powered from the 5 V regulator
+            "",
+            "pololu-micro-hp-6v", "2", "3", "",
+        ])
+        regulator, driver = data["rails"]
+        self.assertNotIn("output_voltage", regulator)
+        self.assertEqual(driver["source"], regulator["name"])
+        self.assertNotIn("output_voltage", driver)
+        report = analyze(parse(data))
+        self.assertEqual(report.errors, 0, report.findings)
+
+    def test_lipo_is_asked_for_its_c_rating(self):
+        data, _ = answer([
+            "", "lipo", "1", "3", "", "2200", "25", "", "", "sg90", "1", "", "",
+        ])
+        self.assertEqual(data["battery"]["c_rating"], 25)
+        self.assertEqual(parse(data).battery.max_discharge_a, 55)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,15 @@ from . import library
 Ask = Callable[[str], str]
 Say = Callable[[str], None]
 LARGEST = 1e6  # no hobby or research robot needs a bigger answer
+SHOWN = 30  # most search results listed at once
+
+# The short menus. Any other built-in part can be typed or searched for.
+CELLS = ["generic-18650", "samsung-24e", "samsung-25r", "samsung-30q", "generic-lipo"]
+SUPPLIES = ["lm2596", "xl4015", "xl4016", "l298n", "tb6612fng", "a4988", "custom"]
+COMPONENTS = [
+    "arduino-nano", "arduino-uno", "esp32-devkit", "mg995", "mg996r", "sg90",
+    "tt-motor", "custom",
+]
 
 
 class _Questions:
@@ -71,18 +80,33 @@ class _Questions:
                 return by_key[library.normalise(answer)]
             self.say("  Please type a number or a name from the list.")
 
-    def part(self, category: str, menu: list[str]) -> str:
+    def part(
+        self,
+        label: str,
+        categories: tuple,
+        menu: list[str],
+        default: str = "",
+        custom: bool = True,
+    ) -> str:
         """A library name, 'custom', or '' when the person is finished."""
-        label = category.capitalize() if category != "load" else "Component"
-        known = [*library.names(category), "custom"]
+        known = [n for category in categories for n in library.names(category)]
+        finish = "" if default else ", Enter to finish"
         while True:
-            answer = self.text(f"{label} (number or name, Enter to finish)", "")
+            answer = self.text(f"{label} (number, name or search word{finish})", default)
             if answer.isdecimal() and 1 <= int(answer) <= len(menu):
                 return menu[int(answer) - 1]
             key = library.normalise(answer)
-            if not key or key in known:
+            if not key or key in known or (custom and key == "custom"):
                 return key
-            self.say(f"  {library.unknown(category, answer)}. Or type 'custom'.")
+            found = library.search(answer, categories)
+            if found:
+                menu = found[:SHOWN]
+                self.show(menu)
+                if len(found) > SHOWN:
+                    self.say(f"  and {len(found) - SHOWN} more: add another word.")
+            else:
+                hint = library.unknown(categories, answer)
+                self.say(f"  {hint}." + (" Or type 'custom'." if custom else ""))
 
 
 def _value(value: object) -> str:
@@ -106,81 +130,118 @@ def _unused(name: str, taken: set[str]) -> str:
     return candidate
 
 
-def _battery(q: _Questions) -> tuple[dict, float]:
+def _battery(q: _Questions) -> tuple[dict, float, float]:
+    """The battery table, its normal voltage and its voltage when full."""
     q.say("\nBattery")
-    cells = library.names("cell")
-    q.show(cells)
-    cell = q.pick("Cell type", cells, "generic-18650")
+    q.show(CELLS)
+    q.say(f"  ({len(library.names('cell'))} cells are built in; a search word finds the others)")
+    cell = q.part("Cell type", ("cell",), CELLS, "generic-18650", custom=False)
     entry = library.parts()["cell"][cell]
     series = q.number("Cells in series (the S number)", whole=True)
     parallel = q.number("Cells in parallel (the P number)", 1, whole=True)
-    capacity = rating = None
+    capacity = rating = c_rating = None
     if "capacity_mah" not in entry:
         capacity = q.number("Capacity of ONE cell in mAh (printed on the wrapper)")
-    if "max_discharge_a" not in entry:
+    if entry.get("chemistry") == "lipo":
+        c_rating = q.number("C rating on the label (Enter if unknown)", optional=True)
+    elif "max_discharge_a" not in entry:
         rating = q.number("Max discharge of ONE cell in A (Enter if unknown)", optional=True)
     bms = q.number("BMS current limit in A (Enter if there is none)", optional=True)
     battery = {
         "cell": cell, "series": series, "parallel": parallel,
-        "cell_capacity_mah": capacity, "cell_max_a": rating, "bms_a": bms,
+        "cell_capacity_mah": capacity, "cell_max_a": rating, "c_rating": c_rating,
+        "bms_a": bms,
     }
-    return battery, series * entry["nominal_voltage"]
+    full = round(series * entry.get("full_voltage", 4.2), 3)
+    return battery, round(series * entry["nominal_voltage"], 3), full
+
+
+def _source(q: _Questions, volts: dict[str, float]) -> str | None:
+    sources = list(volts)
+    if len(sources) == 1:
+        return None
+    q.show(sources)
+    return q.pick("  Powered from", sources, "battery")
+
+
+def _custom_rail(q: _Questions) -> dict:
+    kinds = ["buck", "linear", "boost", "buck-boost", "driver"]
+    q.show(kinds)
+    rail: dict = {"type": q.pick("  Type", kinds, "buck")}
+    if rail["type"] == "driver":
+        rail["channels"] = q.number("  How many motor channels", 2, whole=True)
+        rail["channel_a"] = q.number("  Continuous current per channel in A")
+        while True:
+            peak = q.number("  Peak current per channel in A", rail["channel_a"])
+            if peak >= rail["channel_a"]:
+                break
+            q.say("  Peak cannot be lower than continuous.")
+        rail["channel_peak_a"] = peak
+        rail["drop_v"] = q.number("  Voltage lost in the driver (Enter if unknown)", optional=True)
+    else:
+        rail["max_current_a"] = q.number("  Continuous current rating in A")
+    return rail
 
 
 def _rails(q: _Questions, volts: dict[str, float], full_charge: float) -> list[dict]:
-    """Ask for regulators. Adds each one's output to volts."""
-    q.say("\nRegulators (buck converters and so on). Press Enter when there are no more.")
-    menu = [*library.names("regulator"), "custom"]
-    q.show(menu)
+    """Ask for regulators and drivers. Adds each one's output to volts."""
+    q.say("\nRegulators and motor drivers. Press Enter when there are no more.")
+    categories = ("regulator", "driver")
+    q.show(SUPPLIES)
     rails: list[dict] = []
     while True:
-        part = q.part("regulator", menu)
+        part = q.part("Regulator or driver", categories, SUPPLIES)
         if not part:
             return rails
-        rail: dict = {}
         if part == "custom":
-            kinds = ["buck", "linear"]
-            q.show(kinds)
-            rail["type"] = q.pick("  Type", kinds, "buck")
-            rail["max_current_a"] = q.number("  Continuous current rating in A")
+            rail = _custom_rail(q)
+            entry: dict = {}
         else:
-            rail["part"] = part
-        sources = list(volts)
+            rail = {"part": part}
+            entry = library.parts()["regulator"].get(part) or library.parts()["driver"][part]
+        kind = rail.get("type", entry.get("type"))
+        output = None
         while True:
-            output = q.number("  Output voltage in V", 5)
-            source = None
-            if len(sources) > 1:
-                q.show(sources)
-                source = q.pick("  Powered from", sources, "battery")
+            fixed = entry.get("output_voltage")
+            if kind != "driver":
+                output = fixed or q.number("  Output voltage in V", 5)
+            source = _source(q, volts)
             feed = source or "battery"
             highest = full_charge if feed == "battery" else volts[feed]
-            if output < highest:
+            if kind not in ("buck", "linear") or output < highest:
                 break
             q.say(
                 f"  A regulator here only lowers voltage: {output:g} V cannot come from "
                 f"'{feed}', which gives at most {highest:g} V. Try again."
             )
+            if fixed and len(volts) == 1:
+                break  # nothing else to power it from; the check will explain
         taken = {library.normalise(n) for n in volts}
-        suggested = _unused(f"{output:g}V {part}", taken)
+        label = f"{part} driver" if kind == "driver" else f"{output:g}V {part}"
+        suggested = _unused(label, taken)
         while True:
             name = q.text("  A name for it", suggested)
             if library.normalise(name) not in taken:
                 break
             q.say("  That name is already used.")
-        rails.append({"name": name, **rail, "output_voltage": output, "source": source})
-        volts[name] = output
+        written = None if fixed else output
+        rails.append({"name": name, **rail, "output_voltage": written, "source": source})
+        if kind == "driver":
+            drop = rail.get("drop_v") or entry.get("drop_v", 0.0)
+            volts[name] = round(max(volts[feed] - drop, 0.0), 3)
+        else:
+            volts[name] = output
 
 
 def _loads(q: _Questions, volts: dict[str, float]) -> list[dict]:
-    q.say("\nComponents (servos, boards). Press Enter when there are no more.")
-    # The '-vin' boards are chosen automatically from the supply voltage.
-    menu = [n for n in library.names("load") if not n.endswith("-vin")] + ["custom"]
-    q.show(menu)
+    q.say("\nComponents (boards, servos, motors, sensors). Press Enter when there are no more.")
+    q.say(f"  ({len(library.names('load'))} are built in; type a word such as 'servo' or 'pump')")
+    q.show(COMPONENTS)
     supplies = list(volts)
     loads: list[dict] = []
     taken: set[str] = set()
     while True:
-        part = q.part("load", menu)
+        part = q.part("Component", ("load",), COMPONENTS)
         if not part:
             if loads:
                 return loads
@@ -221,9 +282,9 @@ def run(ask: Ask, say: Say) -> str:
     q = _Questions(ask, say)
     say("Answer a few questions. Press Enter to accept the value in [brackets].\n")
     robot = q.text("Robot name", "My robot")
-    battery, pack_volts = _battery(q)
+    battery, pack_volts, full_volts = _battery(q)
     volts = {"battery": pack_volts}
-    rails = _rails(q, volts, round(battery["series"] * 4.2, 3))
+    rails = _rails(q, volts, full_volts)
     loads = _loads(q, volts)
 
     text = "# Made by 'powerpreflight new'. You can edit any line.\n\n"
