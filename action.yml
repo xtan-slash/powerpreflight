@@ -1,5 +1,8 @@
 name: Powerpreflight
-description: Check a robot power budget with powerpreflight
+description: "Catch robot power problems before wiring: overloaded batteries and regulators, voltage dips and wrong supply voltages."
+branding:
+  icon: battery-charging
+  color: yellow
 
 inputs:
   file:
