@@ -17,20 +17,38 @@ weak spots.
 Name your parts and how they are wired, and it looks up the figures.
 No dependencies, works offline, and runs in CI. Needs Python 3.11 or newer.
 
+Use it whichever way suits you:
+
+| | How | Needs |
+|---|---|---|
+| Website | <https://xtan-slash.github.io/powerpreflight/> | A browser and internet |
+| App on your computer | `powerpreflight ui` | Python; works offline |
+| Terminal | `powerpreflight new` or `check` | Python; works offline |
+
 ## Quick start
 
 ```bash
-pip install git+https://github.com/xtan-slash/powerpreflight
-powerpreflight new robot.toml
+pip install --upgrade git+https://github.com/xtan-slash/powerpreflight
+powerpreflight ui
 ```
 
-`new` asks what you have and what connects to what, writes `robot.toml`, and
-checks it straight away:
+`ui` opens the app in your browser. Pick your battery, add regulators, motor
+drivers and parts, and the result, a wiring diagram and suggested fixes update as
+you go. It can open and save the same `.toml` files as the terminal commands.
+The app runs on your own computer and cannot be reached from the network. If
+Windows cannot find the command, use `python -m powerpreflight ui`.
+
+Prefer the terminal? `new` asks what you have and what connects to what, writes
+`robot.toml`, and checks it straight away:
+
+```bash
+powerpreflight new robot.toml
+```
 
 ```text
 Cells in series (the S number): 3
 ...
-Component (number or name, Enter to finish): mg996r
+Component (number, name or search word, Enter to finish): mg996r
   How many [1]: 3
   Connected to:
   1) battery
@@ -40,25 +58,39 @@ Component (number or name, Enter to finish): mg996r
 ```
 
 Pack voltage, capacity and current limit are worked out from the cells, and part
-figures come from a built-in library. Nothing is downloaded.
+figures come from a built-in library.
 
 To write the file yourself instead, start from `powerpreflight init robot.toml`,
 then run `powerpreflight check robot.toml`.
 
+## AI helper (optional)
+
+The app and website have an **Ask the AI helper** button. It sends your question,
+your design and the checker's report to the AI service you choose (Google Gemini,
+Anthropic Claude, or anything OpenAI-compatible, including a local Ollama), using
+your own API key. The key is kept for the browser tab unless you ask the app to
+remember it, and it goes only to that service. The helper can propose a changed
+design, which you load and check with one click.
+
+No key? **Copy for another AI** puts the same question and report on your
+clipboard. Everything else works without any AI. AI answers can be wrong: trust
+the checker's numbers and your datasheets over the chat.
+
 ## Parts library
 
-`powerpreflight parts` lists what is built in, with references:
+About 150 parts are built in. `powerpreflight parts` lists them all with their
+sources, and `powerpreflight parts servo` lists only matches.
 
-| Kind | Parts |
+| Kind | Includes |
 |---|---|
-| Cells | `generic-18650`, `samsung-24e`, `samsung-25r` |
-| Regulators | `lm2596`, `xl4015`, `xl4016` |
-| Boards | `arduino-uno`, `arduino-nano`, `esp32-devkit` |
-| Servos | `sg90`, `mg995`, `mg996r` |
-| Motors | `tt-motor` |
+| Cells (33) | 18650 and 21700 cells from Samsung, Molicel, Sony, LG and Panasonic, generic 18650 and LiPo |
+| Regulators (20) | LM2596, XL4015, XL4016, Pololu step-down and step-up/down modules |
+| Motor drivers (28) | L298N, TB6612FNG, DRV8833, VNH5019 and more; A4988, DRV8825 and other stepper drivers |
+| Motors and servos | N20, 25D and 37D gear motors, NEMA steppers, TT motor, MG995/996R, SG90 and more |
+| Boards | Arduino Uno and Nano, ESP32, ESP32-CAM, Raspberry Pi 3 B+, 4, 5 and Zero 2 W |
+| Sensors and more | Distance, motion, temperature and line sensors, GPS, radios, screens, LEDs, relays, pumps |
 
-Anything else can be entered as `custom`, with its own figures. `new` builds
-packs from 18650 cells only; for another kind of battery, use `init`.
+Anything else can be entered as your own part, with its own figures.
 
 The library values come from datasheets, other published figures and stated
 assumptions, not from measurements of your parts. Every report lists what was
@@ -85,7 +117,8 @@ duty = 0.3            # moving or holding 30% of the time
 ```
 
 With `cell`, the keys are `series`, `parallel`, `cell_capacity_mah` (if the
-library does not know it), `cell_max_a`, `bms_a` and `cell_min_voltage` (3.0).
+library does not know it), `cell_max_a` or `c_rating`, `bms_a` and
+`cell_min_voltage` (3.0).
 
 Use `powerpreflight check robot.toml --markdown` for a report that can be
 pasted into a pull request or design review. `--markdown` and `--json` cannot
@@ -141,14 +174,16 @@ volts, currents in amps, and load currents are per item.
 | `[battery]` | `nominal_voltage`, `min_voltage`, `max_voltage` | Resting, lowest and fully charged |
 | | `capacity_mah`, `max_discharge_a` | From the pack's rating |
 | | `usable_fraction` | Share of capacity you use (0.8) |
-| `[[rails]]` | `name`, `type` | `buck`, `linear` or `direct` |
+| `[[rails]]` | `name`, `type` | `buck`, `boost`, `buck-boost`, `linear`, `driver` or `direct` |
 | | `source` | `battery` or another rail (`battery`) |
-| | `output_voltage`, `max_current_a` | Required for `buck` and `linear` |
+| | `output_voltage`, `max_current_a` | Required for all but `driver` and `direct` |
 | | `peak_current_a` | Short-burst rating (`max_current_a`) |
-| | `dropout_v` | Input headroom needed (1.0) |
+| | `dropout_v` | `buck` and `linear`: input headroom needed (1.0) |
 | | `min_input_v`, `max_input_v` | Input range the regulator runs from (not checked if left out) |
-| | `efficiency` | `buck` only (0.85) |
+| | `efficiency` | `buck`, `boost` and `buck-boost` (0.85) |
 | | `max_dissipation_w` | `linear` only (1.0) |
+| | `channels`, `channel_a`, `channel_peak_a` | `driver` only: motor channels and current per channel |
+| | `drop_v` | `driver` only: voltage lost on the way through (0) |
 | `[[loads]]` | `name`, `typical_a`, `peak_a` | Use stall current as peak for motors |
 | | `rail` | Rail name, or `battery` (`battery`) |
 | | `kind` | `logic`, `motor`, `servo` or `other` (`other`) |
@@ -167,12 +202,13 @@ Misspelled or irrelevant keys are rejected rather than ignored.
 |---|---|---|
 | PP001 | error | Rail draw is over its rating |
 | PP002 | warning | Rail typical draw is above 80% of its rating |
-| PP003 | error | Regulator input is too low to hold the output, or above its rating |
+| PP003 | error | Regulator or driver cannot work from its input voltage |
 | PP004 | error | Load supply voltage is out of its range |
 | PP005 | warning | Linear regulator heat is above your limit |
 | PP006 | error or warning | Battery peak draw is over, or above 80% of, its rating |
 | PP007 | warning | Logic shares a supply or regulator with motors or servos |
 | PP008 | warning | Runtime is under your target |
+| PP009 | warning | More motors than the driver has channels |
 
 Exit code is `0` when there are no errors, `1` for errors (or warnings with
 `--strict`), and `2` for a bad file. Add `--json` for machine-readable output
@@ -185,6 +221,11 @@ This is an estimate, not a proof that a build is safe.
 - Peak assumes every load hits its peak at once, so it can be pessimistic.
 - Wiring resistance, capacitors, motor noise, temperature and battery ageing
   are not modelled.
+- Many library figures come from seller tables or summaries, and running
+  currents are often assumed. Each part's note says which. Check the source
+  for anything your build depends on.
+- A motor driver passes current straight through; a stepper driver usually draws
+  less than the coil current from a higher-voltage supply.
 - It does not check fuses or wire gauge yet.
 
 Measure your real build, and follow safe battery handling.

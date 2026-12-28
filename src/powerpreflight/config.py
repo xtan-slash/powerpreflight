@@ -14,7 +14,9 @@ from pathlib import Path
 from . import library
 
 BATTERY = "battery"
-RAIL_TYPES = ("buck", "linear", "direct")
+SWITCHING = ("buck", "boost", "buck-boost")
+RAIL_TYPES = (*SWITCHING, "linear", "driver", "direct")
+DRIVER_KEYS = ("drop_v", "channels", "channel_a", "channel_peak_a")
 LOAD_KINDS = ("logic", "motor", "servo", "other")
 LARGEST = 1e15  # far beyond any robot; keeps the sums from overflowing
 
@@ -47,6 +49,10 @@ class Rail:
     max_dissipation_w: float
     min_input_v: float | None = None
     max_input_v: float | None = None
+    drop_v: float = 0.0  # motor driver: voltage lost on the way through
+    channels: int | None = None
+    channel_a: float | None = None
+    channel_peak_a: float | None = None
 
 
 @dataclass(frozen=True)
@@ -160,10 +166,15 @@ def _pack_from_cells(data: dict, notes: list[str]) -> dict:
     series = t.count("series")
     parallel = t.count("parallel")
     capacity = t.number("cell_capacity_mah", cell.get("capacity_mah"), positive=True)
-    cell_min = t.number("cell_min_voltage", 3.0, positive=True)
-    rating = t.number(
-        "cell_max_a", cell.get("max_discharge_a"), required=False, positive=True
-    )
+    cell_min = t.number("cell_min_voltage", cell.get("empty_voltage", 3.0), positive=True)
+    c_rating = t.number("c_rating", required=False, positive=True)
+    if c_rating is not None:
+        t.forbid("and c_rating say the same thing; keep one", "cell_max_a")
+        rating = c_rating * capacity / 1000
+    else:
+        rating = t.number(
+            "cell_max_a", cell.get("max_discharge_a"), required=False, positive=True
+        )
     bms = t.number("bms_a", required=False, positive=True)
     name = t.text("name", f"{series}S{parallel}P {key}")
     usable = t.number("usable_fraction", 0.8, positive=True, maximum=1.0)
@@ -180,14 +191,14 @@ def _pack_from_cells(data: dict, notes: list[str]) -> dict:
         "name": name,
         "nominal_voltage": round(series * cell["nominal_voltage"], 3),
         "min_voltage": round(series * cell_min, 3),
-        "max_voltage": round(series * 4.2, 3),
+        "max_voltage": round(series * cell.get("full_voltage", 4.2), 3),
         "capacity_mah": capacity * parallel,
         "max_discharge_a": round(limit, 3),
         "usable_fraction": usable,
     }
 
 
-def _from_library(data: object, category: str, where: str, notes: list[str]) -> object:
+def _from_library(data: object, categories: tuple, where: str, notes: list[str]) -> object:
     """Fill a rail or load table from its 'part'. Keys written in the file win."""
     if not isinstance(data, dict) or "part" not in data:
         return data
@@ -195,9 +206,12 @@ def _from_library(data: object, category: str, where: str, notes: list[str]) -> 
     wanted = data.pop("part")
     if not isinstance(wanted, str):
         raise ConfigError(f"{where}: 'part' must be text")
-    found = library.lookup(category, wanted)
-    if found is None:
-        raise ConfigError(f"{where}: {library.unknown(category, wanted)}")
+    for category in categories:
+        found = library.lookup(category, wanted)
+        if found is not None:
+            break
+    else:
+        raise ConfigError(f"{where}: {library.unknown(categories, wanted)}")
     key, entry = found
     notes.append(f"{key}: {entry['note']}")
     values = {k: v for k, v in entry.items() if k not in library.ABOUT}
@@ -229,25 +243,42 @@ def _rail(data: object, index: int) -> Rail:
     t.where = f"rail '{name}'"
     kind = t.choice("type", RAIL_TYPES)
     source = t.text("source", BATTERY)
-    regulated = kind != "direct"
-    if not regulated:
+    regulated = kind not in ("direct", "driver")
+    if kind == "direct":
         t.forbid(
             "does not apply to a direct rail",
             "output_voltage", "efficiency", "dropout_v", "max_dissipation_w",
-            "min_input_v", "max_input_v",
+            "min_input_v", "max_input_v", *DRIVER_KEYS,
         )
-    elif kind == "linear":
-        t.forbid("only applies to a buck rail", "efficiency")
+    elif kind == "driver":
+        t.forbid(
+            "does not apply to a motor driver",
+            "output_voltage", "efficiency", "dropout_v", "max_dissipation_w",
+        )
     else:
-        t.forbid("only applies to a linear rail", "max_dissipation_w")
+        t.forbid("only applies to a motor driver", *DRIVER_KEYS)
+        if kind == "linear":
+            t.forbid("only applies to a buck or boost rail", "efficiency")
+        else:
+            t.forbid("only applies to a linear rail", "max_dissipation_w")
+        if kind in ("boost", "buck-boost"):
+            t.forbid("only applies to a buck or linear rail", "dropout_v")
     output_voltage = t.number("output_voltage", required=regulated, positive=True)
     max_current_a = t.number("max_current_a", required=regulated, positive=True)
     peak_current_a = t.number("peak_current_a", required=False, positive=True)
     efficiency = t.number("efficiency", 0.85, positive=True, maximum=1.0)
-    dropout_v = t.number("dropout_v", 1.0 if regulated else 0.0)
+    dropout_v = t.number("dropout_v", 1.0 if kind in ("buck", "linear") else 0.0)
     max_dissipation_w = t.number("max_dissipation_w", 1.0, positive=True)
     min_input_v = t.number("min_input_v", required=False, positive=True)
     max_input_v = t.number("max_input_v", required=False, positive=True)
+    drop_v = t.number("drop_v", 0.0)
+    channels = channel_a = channel_peak_a = None
+    if kind == "driver":
+        channels = t.count("channels")
+        channel_a = t.number("channel_a", positive=True)
+        channel_peak_a = t.number("channel_peak_a", channel_a, positive=True)
+        if channel_peak_a < channel_a:
+            raise ConfigError(f"rail '{name}': channel_peak_a is lower than channel_a")
     t.done()
     if name == BATTERY:
         raise ConfigError("a rail cannot be named 'battery'")
@@ -258,6 +289,7 @@ def _rail(data: object, index: int) -> Rail:
     return Rail(
         name, kind, source, output_voltage, max_current_a, peak_current_a,
         efficiency, dropout_v, max_dissipation_w, min_input_v, max_input_v,
+        drop_v, channels, channel_a, channel_peak_a,
     )
 
 
@@ -308,11 +340,11 @@ def parse(data: dict) -> Robot:
     notes: list[str] = []
     battery = _battery(data.pop("battery"), notes)
     rails = tuple(
-        _rail(_from_library(item, "regulator", f"[[rails]] #{i}", notes), i)
+        _rail(_from_library(item, ("regulator", "driver"), f"[[rails]] #{i}", notes), i)
         for i, item in enumerate(_list(data.pop("rails", []), "rails"), 1)
     )
     loads = tuple(
-        _load(_from_library(item, "load", f"[[loads]] #{i}", notes), i)
+        _load(_from_library(item, ("load",), f"[[loads]] #{i}", notes), i)
         for i, item in enumerate(_list(data.pop("loads", []), "loads"), 1)
     )
     if data:

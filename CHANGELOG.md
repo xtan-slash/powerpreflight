@@ -1,7 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
+- Added: `powerpreflight ui`, a point-and-click app with a wiring diagram that
+  works offline.
+- Added: a website version that runs the same checks in the browser.
+- Added: an optional AI helper that uses your own key.
+- Added: motor drivers, boost and buck-boost converters, C ratings, and PP009
+  for more motors than driver channels.
+- Added: about 150 parts, each with a note on what is assumed.
+- Added: search in `new` and `powerpreflight parts`.
 - Added: `xl4015` and `tt-motor` in the parts library, and overload advice that
   names a library regulator big enough that can run from the same supply.
 - Added: regulator input range (`min_input_v`, `max_input_v`), checked by PP003.

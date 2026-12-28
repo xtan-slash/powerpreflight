@@ -57,6 +57,7 @@ note = "3 A is the chip rating, small modules run hot below it; dropout and effi
 reference = "https://www.ti.com/product/LM2596"
 
 [load.mg995]
+group = "servo"
 description = "MG995 metal gear servo"
 kind = "servo"
 typical_a = 0.9
@@ -68,6 +69,7 @@ note = "published stall figures differ (about 1.2 to 2.5 A), upper end used; run
 reference = "https://shillehtek.com/blogs/shillehtek-product-manuals/mg995-metal-gear-servo-motor-12kg-high-torque-180-degree-diy-manual"
 
 [load.mg996r]
+group = "servo"
 description = "MG996R metal gear servo"
 kind = "servo"
 typical_a = 0.9
@@ -79,6 +81,7 @@ note = "datasheet running (upper end) and stall current at 6 V; idle current ass
 reference = "https://people.ece.cornell.edu/land/courses/ece4760/FinalProjects/f2017/kmv48_rp625/kmv48_rp625/kmv48_rp625/MG996RTowerPro.pdf"
 
 [load.sg90]
+group = "servo"
 description = "SG90 micro servo"
 kind = "servo"
 typical_a = 0.25
@@ -90,6 +93,7 @@ note = "upper end of published figures, which differ between makers"
 reference = "https://www.yorku.ca/professor/drsmith/?p=4620"
 
 [load.arduino-uno]
+group = "board"
 description = "Arduino Uno powered through the 5V pin"
 kind = "logic"
 typical_a = 0.05
@@ -100,6 +104,7 @@ note = "board only, about 47 mA measured by others; peak and voltage window assu
 reference = "https://www.arrow.com/fr-fr/research-and-events/articles/arduino-sleep-mode-for-power-savings"
 
 [load.arduino-uno-vin]
+group = "board"
 description = "Arduino Uno powered through VIN or the barrel jack"
 kind = "logic"
 typical_a = 0.05
@@ -110,6 +115,7 @@ note = "board only; 7 to 12 V recommended, 20 V is the limit"
 reference = "https://shop.pimoroni.com/en-eu/products/arduino-uno-rev3"
 
 [load.arduino-nano]
+group = "board"
 description = "Arduino Nano powered through the 5V pin"
 kind = "logic"
 typical_a = 0.02
@@ -120,6 +126,7 @@ note = "board only, about 20 mA idle; peak and voltage window assumed"
 reference = "https://dev.to/carolineee/how-much-current-does-arduino-nano-need-to-power-on-4gbd"
 
 [load.esp32-devkit]
+group = "board"
 description = "ESP32 development board powered at 5 V"
 kind = "logic"
 typical_a = 0.15
@@ -130,6 +137,7 @@ note = "peak is Espressif's minimum supply current; typical current and voltage 
 reference = "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/esp-hardware-design-guidelines-en-master-esp32.pdf"
 
 [load.arduino-nano-vin]
+group = "board"
 description = "Arduino Nano powered through VIN"
 kind = "logic"
 typical_a = 0.02
@@ -140,6 +148,7 @@ note = "board only; 7 to 12 V recommended, 20 V is the limit"
 reference = "https://arala.r-e-f.org/wp-content/uploads/2022/03/Nano-V3.0-Pro-EN_20200819.pdf"
 
 [load.tt-motor]
+group = "motor"
 description = "Yellow TT gear motor, 3 to 6 V"
 kind = "motor"
 typical_a = 0.4
@@ -148,3 +157,1377 @@ min_voltage = 3.0
 max_voltage = 6.0
 note = "stall measured by Adafruit at 6 V; running current under load assumed (0.16 A with no load)"
 reference = "https://core-electronics.com.au/catalog/product/view/sku/ADA3777"
+
+[driver.l298n]
+type = "driver"
+description = "L298N dual H-bridge motor driver"
+channels = 2
+channel_a = 2.0
+channel_peak_a = 3.0
+drop_v = 1.8
+min_input_v = 4.8
+max_input_v = 46.0
+note = "chip figures: about 1.8 V lost at 1 A, up to 4.9 V at 2 A; 2 A needs a good heatsink, and modules may allow less input voltage"
+reference = "https://www.st.com/resource/en/datasheet/l298.pdf"
+
+# ---- More battery cells ----
+
+[cell.generic-lipo]
+description = "LiPo cell or pack of unknown make (give capacity and C rating)"
+chemistry = "lipo"
+nominal_voltage = 3.7
+note = "no datasheet: give cell_capacity_mah and c_rating from the label; without a C rating 1C is assumed"
+
+[cell.samsung-30q]
+description = "Samsung 30Q 18650, 2950 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 2950
+max_discharge_a = 15.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.dnkpower.com/li-ion-18650-battery/"
+
+[cell.samsung-35e]
+description = "Samsung 35E 18650, 3350 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 3350
+max_discharge_a = 8.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.dnkpower.com/li-ion-18650-battery/"
+
+[cell.samsung-26f]
+description = "Samsung 26F 18650, 2600 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.7
+capacity_mah = 2600
+max_discharge_a = 5.2
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.dnkpower.com/li-ion-18650-battery/"
+
+[cell.samsung-22f]
+description = "Samsung 22F 18650, 2200 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 2200
+max_discharge_a = 4.4
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.dnkpower.com/li-ion-18650-battery/"
+
+[cell.samsung-20r]
+description = "Samsung 20R 18650, 2000 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 2000
+max_discharge_a = 22.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.dnkpower.com/li-ion-18650-battery/"
+
+[cell.samsung-25s]
+description = "Samsung 25S 18650, 2500 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 2500
+max_discharge_a = 35.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.dnkpower.com/li-ion-18650-battery/"
+
+[cell.samsung-29e]
+description = "Samsung 29E 18650, 2850 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.65
+capacity_mah = 2850
+max_discharge_a = 2.75
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.samsung-30t]
+description = "Samsung 30T 21700, 3000 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 3000
+max_discharge_a = 35.0
+note = "seller's published figures, for genuine cells only; a rating this high needs good cooling"
+reference = "https://www.dnkpower.com/li-ion-18650-battery/"
+
+[cell.samsung-40t]
+description = "Samsung 40T 21700, 4000 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 4000
+max_discharge_a = 45.0
+note = "seller's published figures, for genuine cells only; a rating this high needs good cooling"
+reference = "https://www.dnkpower.com/li-ion-18650-battery/"
+
+[cell.samsung-50e]
+description = "Samsung 50E 21700, 4900 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 4900
+max_discharge_a = 9.8
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.dnkpower.com/li-ion-18650-battery/"
+
+[cell.samsung-50s]
+description = "Samsung 50S 21700, 5000 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 5000
+max_discharge_a = 25.0
+note = "seller's published figures, for genuine cells only; 25 A is the rating without a temperature cut-off"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.molicel-p28a]
+description = "Molicel P28A 18650, 2800 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 2800
+max_discharge_a = 35.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.molicel-p30b]
+description = "Molicel P30B 18650, 3000 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 3000
+max_discharge_a = 30.0
+note = "seller's published figures, for genuine cells only; 30 A assumes an 80 C temperature cut-off"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.molicel-m35a]
+description = "Molicel M35A 18650, 3500 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 3500
+max_discharge_a = 10.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.molicel-p42a]
+description = "Molicel P42A 21700, 4000 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 4000
+max_discharge_a = 45.0
+note = "seller's published figures, for genuine cells only; minimum capacity used"
+reference = "https://www.18650batterystore.com/products/molicel-p42a"
+
+[cell.molicel-p45b]
+description = "Molicel P45B 21700, 4500 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 4500
+max_discharge_a = 45.0
+note = "seller's published figures, for genuine cells only; 45 A assumes an 80 C temperature cut-off"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.molicel-p50b]
+description = "Molicel P50B 21700, 4850 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 4850
+max_discharge_a = 60.0
+note = "seller's published figures, for genuine cells only; 60 A assumes an 80 C temperature cut-off"
+reference = "https://www.18650batterystore.com/products/molicel-21700-p50b-5000mah-50a-battery"
+
+[cell.sony-vtc4]
+description = "Sony VTC4 18650, 2100 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 2100
+max_discharge_a = 30.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.dnkpower.com/li-ion-18650-battery/"
+
+[cell.sony-vtc5a]
+description = "Sony VTC5A 18650, 2600 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 2600
+max_discharge_a = 35.0
+note = "seller's published figures, for genuine cells only; a rating this high needs good cooling"
+reference = "https://www.dnkpower.com/li-ion-18650-battery/"
+
+[cell.sony-vtc6]
+description = "Sony VTC6 18650, 3000 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 3000
+max_discharge_a = 15.0
+note = "seller's published figures, for genuine cells only; 15 A is the rating without a temperature cut-off, some sellers list 30 A"
+reference = "https://www.18650batterystore.com/products/sony-vtc6"
+
+[cell.lg-hg2]
+description = "LG HG2 18650, 3000 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 3000
+max_discharge_a = 20.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.lg-he4]
+description = "LG HE4 18650, 2500 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 2500
+max_discharge_a = 20.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.lg-mj1]
+description = "LG MJ1 18650, 3500 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.635
+capacity_mah = 3500
+max_discharge_a = 10.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.lg-mh1]
+description = "LG MH1 18650, 3200 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.67
+capacity_mah = 3200
+max_discharge_a = 10.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.lg-m26]
+description = "LG M26 18650, 2600 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.65
+capacity_mah = 2600
+max_discharge_a = 10.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.panasonic-ncr18650ga]
+description = "Panasonic NCR18650GA 18650, 3450 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 3450
+max_discharge_a = 10.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.panasonic-ncr18650a]
+description = "Panasonic NCR18650A 18650, 3070 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 3070
+max_discharge_a = 5.9
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.panasonic-ncr18650b]
+description = "Panasonic NCR18650B 18650, 3200 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 3200
+max_discharge_a = 6.8
+note = "seller's published figures, for genuine cells only; sellers disagree, so the lower figures are used"
+reference = "https://www.batteryspace.com/18650seriesli-ioncells.aspx"
+
+[cell.panasonic-ncr18650bd]
+description = "Panasonic NCR18650BD 18650, 3000 mAh"
+chemistry = "li-ion"
+nominal_voltage = 3.6
+capacity_mah = 3000
+max_discharge_a = 10.0
+note = "seller's published figures, for genuine cells only"
+reference = "https://www.dnkpower.com/li-ion-18650-battery/"
+
+# ---- Ready-made regulator modules (Pololu) ----
+
+[regulator.pololu-d24v5f5]
+description = "Pololu D24V5F5 step-down, 5 V, 0.5 A"
+type = "buck"
+output_voltage = 5.0
+max_current_a = 0.5
+efficiency = 0.75
+max_input_v = 36.0
+note = "lowest efficiency in Pololu's range is used; minimum input assumed to be 1 V above the output"
+reference = "https://www.pololu.com/category/131/step-down-voltage-regulators"
+
+[regulator.pololu-d24v10f3]
+description = "Pololu D24V10F3 step-down, 3.3 V, 1 A"
+type = "buck"
+output_voltage = 3.3
+max_current_a = 1.0
+efficiency = 0.8
+max_input_v = 36.0
+note = "lowest efficiency in Pololu's range is used; minimum input assumed to be 1 V above the output"
+reference = "https://www.pololu.com/category/131/step-down-voltage-regulators"
+
+[regulator.pololu-d24v10f5]
+description = "Pololu D24V10F5 step-down, 5 V, 1 A"
+type = "buck"
+output_voltage = 5.0
+max_current_a = 1.0
+efficiency = 0.8
+max_input_v = 36.0
+note = "lowest efficiency in Pololu's range is used; minimum input assumed to be 1 V above the output"
+reference = "https://www.pololu.com/category/131/step-down-voltage-regulators"
+
+[regulator.pololu-d24v10f12]
+description = "Pololu D24V10F12 step-down, 12 V, 1 A"
+type = "buck"
+output_voltage = 12.0
+max_current_a = 1.0
+efficiency = 0.8
+max_input_v = 36.0
+note = "lowest efficiency in Pololu's range is used; minimum input assumed to be 1 V above the output"
+reference = "https://www.pololu.com/category/131/step-down-voltage-regulators"
+
+[regulator.pololu-d24v22f5]
+description = "Pololu D24V22F5 step-down, 5 V, 2.2 A"
+type = "buck"
+output_voltage = 5.0
+max_current_a = 2.2
+efficiency = 0.85
+max_input_v = 36.0
+note = "lowest efficiency in Pololu's range is used; minimum input assumed to be 1 V above the output"
+reference = "https://www.pololu.com/category/131/step-down-voltage-regulators"
+
+[regulator.pololu-d24v25f5]
+description = "Pololu D24V25F5 step-down, 5 V, 2.5 A"
+type = "buck"
+output_voltage = 5.0
+max_current_a = 2.5
+efficiency = 0.8
+max_input_v = 38.0
+note = "lowest efficiency in Pololu's range is used; minimum input assumed to be 1 V above the output"
+reference = "https://www.pololu.com/category/131/step-down-voltage-regulators"
+
+[regulator.pololu-d24v50f5]
+description = "Pololu D24V50F5 step-down, 5 V, 5 A"
+type = "buck"
+output_voltage = 5.0
+max_current_a = 5.0
+efficiency = 0.85
+max_input_v = 38.0
+note = "lowest efficiency in Pololu's range is used; minimum input assumed to be 1 V above the output"
+reference = "https://www.pololu.com/category/131/step-down-voltage-regulators"
+
+[regulator.pololu-d24v90f5]
+description = "Pololu D24V90F5 step-down, 5 V, 9 A"
+type = "buck"
+output_voltage = 5.0
+max_current_a = 9.0
+efficiency = 0.8
+max_input_v = 38.0
+note = "lowest efficiency in Pololu's range is used; minimum input assumed to be 1 V above the output"
+reference = "https://www.pololu.com/category/131/step-down-voltage-regulators"
+
+[regulator.pololu-d24v150f5]
+description = "Pololu D24V150F5 step-down, 5 V, 15 A"
+type = "buck"
+output_voltage = 5.0
+max_current_a = 15.0
+efficiency = 0.8
+max_input_v = 40.0
+note = "lowest efficiency in Pololu's range is used; minimum input assumed to be 1 V above the output"
+reference = "https://www.pololu.com/category/131/step-down-voltage-regulators"
+
+[regulator.pololu-s13v10f5]
+description = "Pololu S13V10F5 step-up/down, 5 V, 1 A"
+type = "buck-boost"
+output_voltage = 5.0
+max_current_a = 1.0
+efficiency = 0.85
+min_input_v = 2.8
+max_input_v = 22.0
+note = "Pololu's family figures; the lowest efficiency is used, and real output falls at low input voltage"
+reference = "https://www.pololu.com/category/133/step-up-step-down-voltage-regulators"
+
+[regulator.pololu-s13v20f5]
+description = "Pololu S13V20F5 step-up/down, 5 V, 2 A"
+type = "buck-boost"
+output_voltage = 5.0
+max_current_a = 2.0
+efficiency = 0.85
+min_input_v = 2.8
+max_input_v = 22.0
+note = "Pololu's family figures; the lowest efficiency is used, and real output falls at low input voltage"
+reference = "https://www.pololu.com/category/133/step-up-step-down-voltage-regulators"
+
+[regulator.pololu-s13v30f5]
+description = "Pololu S13V30F5 step-up/down, 5 V, 3 A"
+type = "buck-boost"
+output_voltage = 5.0
+max_current_a = 3.0
+efficiency = 0.85
+min_input_v = 2.8
+max_input_v = 22.0
+note = "Pololu's family figures; the lowest efficiency is used, and real output falls at low input voltage"
+reference = "https://www.pololu.com/category/133/step-up-step-down-voltage-regulators"
+
+[regulator.pololu-s7v8f5]
+description = "Pololu S7V8F5 step-up/down, 5 V, 1 A"
+type = "buck-boost"
+output_voltage = 5.0
+max_current_a = 1.0
+efficiency = 0.8
+min_input_v = 2.7
+max_input_v = 11.8
+note = "Pololu's family figures; the lowest efficiency is used, and real output falls at low input voltage"
+reference = "https://www.pololu.com/category/133/step-up-step-down-voltage-regulators"
+
+[regulator.pololu-s8v9f5]
+description = "Pololu S8V9F5 step-up/down, 5 V, 1 A"
+type = "buck-boost"
+output_voltage = 5.0
+max_current_a = 1.0
+efficiency = 0.8
+min_input_v = 2.7
+max_input_v = 16.0
+note = "Pololu's family figures; the lowest efficiency is used, and real output falls at low input voltage"
+reference = "https://www.pololu.com/category/133/step-up-step-down-voltage-regulators"
+
+[regulator.pololu-s9v11f5]
+description = "Pololu S9V11F5 step-up/down, 5 V, 1.5 A"
+type = "buck-boost"
+output_voltage = 5.0
+max_current_a = 1.5
+efficiency = 0.85
+min_input_v = 3.0
+max_input_v = 16.0
+note = "Pololu's family figures; the lowest efficiency is used, and real output falls at low input voltage"
+reference = "https://www.pololu.com/category/133/step-up-step-down-voltage-regulators"
+
+[regulator.pololu-s18v20f5]
+description = "Pololu S18V20F5 step-up/down, 5 V, 2 A"
+type = "buck-boost"
+output_voltage = 5.0
+max_current_a = 2.0
+efficiency = 0.8
+min_input_v = 3.0
+max_input_v = 30.0
+note = "Pololu's family figures; the lowest efficiency is used, and real output falls at low input voltage"
+reference = "https://www.pololu.com/category/133/step-up-step-down-voltage-regulators"
+
+[regulator.pololu-s18v20f12]
+description = "Pololu S18V20F12 step-up/down, 12 V, 2 A"
+type = "buck-boost"
+output_voltage = 12.0
+max_current_a = 2.0
+efficiency = 0.8
+min_input_v = 3.0
+max_input_v = 30.0
+note = "Pololu's family figures; the lowest efficiency is used, and real output falls at low input voltage"
+reference = "https://www.pololu.com/category/133/step-up-step-down-voltage-regulators"
+
+# ---- Motor drivers ----
+
+[driver.drv8838]
+type = "driver"
+description = "DRV8838 motor driver"
+channels = 1
+channel_a = 1.7
+channel_peak_a = 1.8
+max_input_v = 11.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.bd65496muv]
+type = "driver"
+description = "BD65496MUV motor driver"
+channels = 1
+channel_a = 1.2
+channel_peak_a = 5.0
+min_input_v = 2.0
+max_input_v = 16.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.drv8835]
+type = "driver"
+description = "DRV8835 dual motor driver"
+channels = 2
+channel_a = 1.2
+channel_peak_a = 1.5
+max_input_v = 11.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.drv8833]
+type = "driver"
+description = "DRV8833 dual motor driver"
+channels = 2
+channel_a = 1.2
+channel_peak_a = 2.0
+min_input_v = 2.7
+max_input_v = 10.8
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.a4990]
+type = "driver"
+description = "A4990 dual motor driver"
+channels = 2
+channel_a = 0.7
+channel_peak_a = 0.9
+min_input_v = 6.0
+max_input_v = 32.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.tb6612fng]
+type = "driver"
+description = "TB6612FNG dual motor driver"
+channels = 2
+channel_a = 1.0
+channel_peak_a = 3.0
+min_input_v = 4.5
+max_input_v = 13.5
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.mp6550]
+type = "driver"
+description = "MP6550 motor driver"
+channels = 1
+channel_a = 1.7
+channel_peak_a = 2.5
+min_input_v = 1.8
+max_input_v = 22.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.drv8876]
+type = "driver"
+description = "DRV8876 motor driver"
+channels = 1
+channel_a = 1.3
+channel_peak_a = 2.0
+min_input_v = 4.5
+max_input_v = 37.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.drv8874]
+type = "driver"
+description = "DRV8874 motor driver"
+channels = 1
+channel_a = 2.1
+channel_peak_a = 4.4
+min_input_v = 4.5
+max_input_v = 37.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.drv8256]
+type = "driver"
+description = "DRV8256E/P motor driver"
+channels = 1
+channel_a = 1.9
+channel_peak_a = 6.4
+min_input_v = 4.5
+max_input_v = 48.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.max14870]
+type = "driver"
+description = "MAX14870 motor driver"
+channels = 1
+channel_a = 1.7
+channel_peak_a = 2.5
+min_input_v = 4.5
+max_input_v = 36.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.mc33926]
+type = "driver"
+description = "MC33926 motor driver"
+channels = 1
+channel_a = 2.5
+channel_peak_a = 5.0
+min_input_v = 5.0
+max_input_v = 28.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.tb9051ftg]
+type = "driver"
+description = "TB9051FTG motor driver"
+channels = 1
+channel_a = 2.6
+channel_peak_a = 5.0
+min_input_v = 4.5
+max_input_v = 28.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.tb67h420ftg]
+type = "driver"
+description = "TB67H420FTG dual motor driver"
+channels = 2
+channel_a = 1.7
+channel_peak_a = 4.5
+min_input_v = 10.0
+max_input_v = 47.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.mpq6612a]
+type = "driver"
+description = "MPQ6612A motor driver"
+channels = 1
+channel_a = 4.0
+channel_peak_a = 7.5
+min_input_v = 4.0
+max_input_v = 40.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.vnh5019]
+type = "driver"
+description = "VNH5019 motor driver"
+channels = 1
+channel_a = 12.0
+channel_peak_a = 30.0
+min_input_v = 5.5
+max_input_v = 24.0
+note = "Pololu's carrier board figures; the small voltage drop is ignored"
+reference = "https://www.pololu.com/category/11/brushed-dc-motor-drivers"
+
+[driver.a4988]
+type = "driver"
+description = "A4988 stepper driver (one stepper motor)"
+channels = 1
+channel_a = 1.0
+channel_peak_a = 2.0
+min_input_v = 8.0
+max_input_v = 35.0
+note = "Pololu's carrier figures per coil without a heatsink; set the current limit to suit your motor"
+reference = "https://www.pololu.com/category/120/stepper-motor-drivers"
+
+[driver.drv8825]
+type = "driver"
+description = "DRV8825 stepper driver (one stepper motor)"
+channels = 1
+channel_a = 1.5
+channel_peak_a = 2.2
+min_input_v = 8.2
+max_input_v = 45.0
+note = "Pololu's carrier figures per coil without a heatsink; set the current limit to suit your motor"
+reference = "https://www.pololu.com/category/120/stepper-motor-drivers"
+
+[driver.drv8834]
+type = "driver"
+description = "DRV8834 stepper driver (one stepper motor)"
+channels = 1
+channel_a = 1.5
+channel_peak_a = 2.0
+min_input_v = 2.5
+max_input_v = 10.8
+note = "Pololu's carrier figures per coil without a heatsink; set the current limit to suit your motor"
+reference = "https://www.pololu.com/category/120/stepper-motor-drivers"
+
+[driver.drv8434]
+type = "driver"
+description = "DRV8434 stepper driver (one stepper motor)"
+channels = 1
+channel_a = 1.2
+channel_peak_a = 2.0
+min_input_v = 4.5
+max_input_v = 48.0
+note = "Pololu's carrier figures per coil without a heatsink; set the current limit to suit your motor"
+reference = "https://www.pololu.com/category/120/stepper-motor-drivers"
+
+[driver.stspin220]
+type = "driver"
+description = "STSPIN220 stepper driver (one stepper motor)"
+channels = 1
+channel_a = 1.1
+channel_peak_a = 1.3
+min_input_v = 1.8
+max_input_v = 10.0
+note = "Pololu's carrier figures per coil without a heatsink; set the current limit to suit your motor"
+reference = "https://www.pololu.com/category/120/stepper-motor-drivers"
+
+[driver.stspin820]
+type = "driver"
+description = "STSPIN820 stepper driver (one stepper motor)"
+channels = 1
+channel_a = 0.9
+channel_peak_a = 1.5
+min_input_v = 7.0
+max_input_v = 45.0
+note = "Pololu's carrier figures per coil without a heatsink; set the current limit to suit your motor"
+reference = "https://www.pololu.com/category/120/stepper-motor-drivers"
+
+[driver.mp6500]
+type = "driver"
+description = "MP6500 stepper driver (one stepper motor)"
+channels = 1
+channel_a = 1.5
+channel_peak_a = 2.5
+min_input_v = 4.5
+max_input_v = 35.0
+note = "Pololu's carrier figures per coil without a heatsink; set the current limit to suit your motor"
+reference = "https://www.pololu.com/category/120/stepper-motor-drivers"
+
+[driver.tb67s249ftg]
+type = "driver"
+description = "TB67S249FTG stepper driver (one stepper motor)"
+channels = 1
+channel_a = 1.7
+channel_peak_a = 4.5
+min_input_v = 10.0
+max_input_v = 47.0
+note = "Pololu's carrier figures per coil without a heatsink; set the current limit to suit your motor"
+reference = "https://www.pololu.com/category/120/stepper-motor-drivers"
+
+[driver.tb67s128ftg]
+type = "driver"
+description = "TB67S128FTG stepper driver (one stepper motor)"
+channels = 1
+channel_a = 2.1
+channel_peak_a = 5.0
+min_input_v = 6.5
+max_input_v = 44.0
+note = "Pololu's carrier figures per coil without a heatsink; set the current limit to suit your motor"
+reference = "https://www.pololu.com/category/120/stepper-motor-drivers"
+
+[driver.amis-30543]
+type = "driver"
+description = "AMIS-30543 stepper driver (one stepper motor)"
+channels = 1
+channel_a = 1.8
+channel_peak_a = 3.0
+min_input_v = 6.0
+max_input_v = 30.0
+note = "Pololu's carrier figures per coil without a heatsink; set the current limit to suit your motor"
+reference = "https://www.pololu.com/category/120/stepper-motor-drivers"
+
+[driver.a5984]
+type = "driver"
+description = "A5984 stepper driver (one stepper motor)"
+channels = 1
+channel_a = 1.2
+channel_peak_a = 2.0
+min_input_v = 8.0
+max_input_v = 40.0
+note = "Pololu's carrier figures per coil without a heatsink; set the current limit to suit your motor"
+reference = "https://www.pololu.com/category/120/stepper-motor-drivers"
+
+# ---- DC gear motors (Pololu) ----
+
+[load.pololu-micro-hpcb-6v]
+group = "motor"
+description = "Pololu micro metal gear motor (N20 size), HPCB 6 V"
+kind = "motor"
+typical_a = 0.45
+peak_a = 1.5
+max_voltage = 6.6
+note = "stall from Pololu (0.17 A with no load); running current assumed to be 30% of stall; up to 10% over 6 V allowed"
+reference = "https://www.pololu.com/category/60/micro-metal-gearmotors"
+
+[load.pololu-micro-hpcb-12v]
+group = "motor"
+description = "Pololu micro metal gear motor (N20 size), HPCB 12 V"
+kind = "motor"
+typical_a = 0.22
+peak_a = 0.75
+max_voltage = 13.2
+note = "stall from Pololu (0.1 A with no load); running current assumed to be 30% of stall; up to 10% over 12 V allowed"
+reference = "https://www.pololu.com/category/60/micro-metal-gearmotors"
+
+[load.pololu-micro-hp-6v]
+group = "motor"
+description = "Pololu micro metal gear motor (N20 size), HP 6 V"
+kind = "motor"
+typical_a = 0.48
+peak_a = 1.6
+max_voltage = 6.6
+note = "stall from Pololu (0.12 A with no load); running current assumed to be 30% of stall; up to 10% over 6 V allowed"
+reference = "https://www.pololu.com/category/60/micro-metal-gearmotors"
+
+[load.pololu-micro-mp-6v]
+group = "motor"
+description = "Pololu micro metal gear motor (N20 size), MP 6 V"
+kind = "motor"
+typical_a = 0.2
+peak_a = 0.67
+max_voltage = 6.6
+note = "stall from Pololu (0.08 A with no load); running current assumed to be 30% of stall; up to 10% over 6 V allowed"
+reference = "https://www.pololu.com/category/60/micro-metal-gearmotors"
+
+[load.pololu-micro-lp-6v]
+group = "motor"
+description = "Pololu micro metal gear motor (N20 size), LP 6 V"
+kind = "motor"
+typical_a = 0.11
+peak_a = 0.36
+max_voltage = 6.6
+note = "stall from Pololu (0.05 A with no load); running current assumed to be 30% of stall; up to 10% over 6 V allowed"
+reference = "https://www.pololu.com/category/60/micro-metal-gearmotors"
+
+[load.pololu-25d-hp-6v]
+group = "motor"
+description = "Pololu 25D gear motor, HP 6 V"
+kind = "motor"
+typical_a = 1.8
+peak_a = 6.0
+max_voltage = 6.6
+note = "stall from Pololu (0.42 A with no load); running current assumed to be 30% of stall; up to 10% over 6 V allowed"
+reference = "https://www.pololu.com/category/115/25d-metal-gearmotors"
+
+[load.pololu-25d-lp-6v]
+group = "motor"
+description = "Pololu 25D gear motor, LP 6 V"
+kind = "motor"
+typical_a = 0.6
+peak_a = 2.0
+max_voltage = 6.6
+note = "stall from Pololu (0.1 A with no load); running current assumed to be 30% of stall; up to 10% over 6 V allowed"
+reference = "https://www.pololu.com/category/115/25d-metal-gearmotors"
+
+[load.pololu-25d-hp-12v]
+group = "motor"
+description = "Pololu 25D gear motor, HP 12 V"
+kind = "motor"
+typical_a = 1.5
+peak_a = 5.0
+max_voltage = 13.2
+note = "stall from Pololu (0.25 A with no load); running current assumed to be 30% of stall; up to 10% over 12 V allowed"
+reference = "https://www.pololu.com/category/115/25d-metal-gearmotors"
+
+[load.pololu-25d-mp-12v]
+group = "motor"
+description = "Pololu 25D gear motor, MP 12 V"
+kind = "motor"
+typical_a = 0.54
+peak_a = 1.8
+max_voltage = 13.2
+note = "stall from Pololu (0.08 A with no load); running current assumed to be 30% of stall; up to 10% over 12 V allowed"
+reference = "https://www.pololu.com/category/115/25d-metal-gearmotors"
+
+[load.pololu-25d-lp-12v]
+group = "motor"
+description = "Pololu 25D gear motor, LP 12 V"
+kind = "motor"
+typical_a = 0.27
+peak_a = 0.9
+max_voltage = 13.2
+note = "stall from Pololu (0.05 A with no load); running current assumed to be 30% of stall; up to 10% over 12 V allowed"
+reference = "https://www.pololu.com/category/115/25d-metal-gearmotors"
+
+[load.pololu-25d-hp-24v]
+group = "motor"
+description = "Pololu 25D gear motor, HP 24 V"
+kind = "motor"
+typical_a = 0.81
+peak_a = 2.7
+max_voltage = 26.4
+note = "stall from Pololu (0.08 A with no load); running current assumed to be 30% of stall; up to 10% over 24 V allowed"
+reference = "https://www.pololu.com/category/115/25d-metal-gearmotors"
+
+[load.pololu-37d-12v]
+group = "motor"
+description = "Pololu 37D gear motor, 12 V"
+kind = "motor"
+typical_a = 1.65
+peak_a = 5.5
+max_voltage = 13.2
+note = "stall from Pololu (0.2 A with no load); running current assumed to be 30% of stall; up to 10% over 12 V allowed"
+reference = "https://www.pololu.com/category/116/37d-metal-gearmotors"
+
+[load.pololu-37d-24v]
+group = "motor"
+description = "Pololu 37D gear motor, 24 V"
+kind = "motor"
+typical_a = 0.9
+peak_a = 3.0
+max_voltage = 26.4
+note = "stall from Pololu (0.1 A with no load); running current assumed to be 30% of stall; up to 10% over 24 V allowed"
+reference = "https://www.pololu.com/category/116/37d-metal-gearmotors"
+
+# ---- Stepper motors ----
+
+[load."stepper-nema8-0.6a"]
+group = "motor"
+description = "NEMA 8 stepper, 20x30 mm, 0.6 A"
+kind = "motor"
+typical_a = 0.6
+peak_a = 0.6
+note = "current per coil; a current-limiting driver often draws less than this from a higher-voltage supply, but both coils together can reach twice this"
+reference = "https://www.pololu.com/category/87/stepper-motors"
+
+[load."stepper-nema8-0.8a"]
+group = "motor"
+description = "NEMA 8 stepper, 20x42 mm, 0.8 A"
+kind = "motor"
+typical_a = 0.8
+peak_a = 0.8
+note = "current per coil; a current-limiting driver often draws less than this from a higher-voltage supply, but both coils together can reach twice this"
+reference = "https://www.pololu.com/category/87/stepper-motors"
+
+[load."stepper-nema11-0.67a"]
+group = "motor"
+description = "NEMA 11 stepper, 28 mm, 0.67 A"
+kind = "motor"
+typical_a = 0.67
+peak_a = 0.67
+note = "current per coil; a current-limiting driver often draws less than this from a higher-voltage supply, but both coils together can reach twice this"
+reference = "https://www.pololu.com/category/87/stepper-motors"
+
+[load."stepper-nema14-0.28a"]
+group = "motor"
+description = "NEMA 14 stepper, 35x26 mm, 0.28 A"
+kind = "motor"
+typical_a = 0.28
+peak_a = 0.28
+note = "current per coil; a current-limiting driver often draws less than this from a higher-voltage supply, but both coils together can reach twice this"
+reference = "https://www.pololu.com/category/87/stepper-motors"
+
+[load."stepper-nema14-0.5a"]
+group = "motor"
+description = "NEMA 14 stepper, 35x28 mm, 0.5 A"
+kind = "motor"
+typical_a = 0.5
+peak_a = 0.5
+note = "current per coil; a current-limiting driver often draws less than this from a higher-voltage supply, but both coils together can reach twice this"
+reference = "https://www.pololu.com/category/87/stepper-motors"
+
+[load.stepper-nema14-1a]
+group = "motor"
+description = "NEMA 14 stepper, 35x36 mm, 1 A"
+kind = "motor"
+typical_a = 1.0
+peak_a = 1.0
+note = "current per coil; a current-limiting driver often draws less than this from a higher-voltage supply, but both coils together can reach twice this"
+reference = "https://www.pololu.com/category/87/stepper-motors"
+
+[load.stepper-nema17-pancake-1a]
+group = "motor"
+description = "NEMA 17 pancake stepper, 1 A"
+kind = "motor"
+typical_a = 1.0
+peak_a = 1.0
+note = "current per coil; a current-limiting driver often draws less than this from a higher-voltage supply, but both coils together can reach twice this"
+reference = "https://www.pololu.com/category/87/stepper-motors"
+
+[load."stepper-nema17-1.2a"]
+group = "motor"
+description = "NEMA 17 stepper, 42x48 mm, 1.2 A"
+kind = "motor"
+typical_a = 1.2
+peak_a = 1.2
+note = "current per coil; a current-limiting driver often draws less than this from a higher-voltage supply, but both coils together can reach twice this"
+reference = "https://www.pololu.com/category/87/stepper-motors"
+
+[load."stepper-nema17-1.7a"]
+group = "motor"
+description = "NEMA 17 stepper, 42x38 mm, 1.7 A"
+kind = "motor"
+typical_a = 1.7
+peak_a = 1.7
+note = "current per coil; a current-limiting driver often draws less than this from a higher-voltage supply, but both coils together can reach twice this"
+reference = "https://www.pololu.com/category/87/stepper-motors"
+
+[load.stepper-nema23-1a]
+group = "motor"
+description = "NEMA 23 stepper, 57x76 mm, 1 A"
+kind = "motor"
+typical_a = 1.0
+peak_a = 1.0
+note = "current per coil; a current-limiting driver often draws less than this from a higher-voltage supply, but both coils together can reach twice this"
+reference = "https://www.pololu.com/category/87/stepper-motors"
+
+[load.stepper-nema23-2a]
+group = "motor"
+description = "NEMA 23 stepper, 57x56 mm, 2 A"
+kind = "motor"
+typical_a = 2.0
+peak_a = 2.0
+note = "current per coil; a current-limiting driver often draws less than this from a higher-voltage supply, but both coils together can reach twice this"
+reference = "https://www.pololu.com/category/87/stepper-motors"
+
+[load."stepper-nema23-2.8a"]
+group = "motor"
+description = "NEMA 23 stepper, 57x76 mm, 2.8 A"
+kind = "motor"
+typical_a = 2.8
+peak_a = 2.8
+note = "current per coil; a current-limiting driver often draws less than this from a higher-voltage supply, but both coils together can reach twice this"
+reference = "https://www.pololu.com/category/87/stepper-motors"
+
+[load.28byj-48]
+group = "motor"
+description = "28BYJ-48 small geared stepper, 5 V"
+kind = "motor"
+typical_a = 0.24
+peak_a = 0.48
+max_voltage = 5.5
+note = "240 mA per phase from the page; peak assumes two coils on together"
+reference = "https://lastminuteengineers.com/28byj48-stepper-motor-arduino-tutorial/"
+
+# ---- More servos ----
+
+[load.mg90s]
+group = "servo"
+description = "MG90S metal gear micro servo"
+kind = "servo"
+typical_a = 0.25
+peak_a = 0.7
+idle_a = 0.01
+min_voltage = 4.8
+max_voltage = 6.0
+note = "seller's figures: 120 to 250 mA moving, 700 mA stall"
+reference = "https://protosupplies.com/product/servo-motor-micro-mg90s/"
+
+[load.ds3218]
+group = "servo"
+description = "DS3218 (DSSERVO RDS3218) 20 kg servo"
+kind = "servo"
+typical_a = 0.8
+peak_a = 2.5
+idle_a = 0.005
+min_voltage = 4.8
+max_voltage = 6.8
+note = "stall 1.6 A at 5 V and 2.5 A at 6.8 V; running current assumed; other makers' versions differ"
+reference = "https://aifitlab.com/collections/dsservo-motor/products/dsservo-rds3218-servo-motor"
+
+[load.fs5106b]
+group = "servo"
+description = "FEETECH FS5106B standard servo"
+kind = "servo"
+typical_a = 0.35
+peak_a = 1.1
+idle_a = 0.007
+min_voltage = 4.8
+max_voltage = 6.0
+note = "datasheet stall 1.1 A at 6 V and 190 mA with no load; current under load assumed"
+reference = "https://www.mouser.com/datasheet/2/813/FS5106B_specs-2488602.pdf"
+
+[load.fs90]
+group = "servo"
+description = "FEETECH FS90 micro servo"
+kind = "servo"
+typical_a = 0.2
+peak_a = 0.6
+min_voltage = 4.8
+max_voltage = 6.0
+note = "stall at 6 V; typical is the free-running current, so a loaded servo draws more"
+reference = "https://core-electronics.com.au/feetech-fs90-micro-servo.html.plain.md"
+
+[load.fs90mg]
+group = "servo"
+description = "FEETECH FS90MG metal gear micro servo"
+kind = "servo"
+typical_a = 0.22
+peak_a = 0.8
+min_voltage = 4.8
+max_voltage = 6.0
+note = "stall at 6 V; typical is the free-running current, so a loaded servo draws more"
+reference = "https://core-electronics.com.au/feetech-2-2kg-micro-servo.html.plain.md"
+
+[load.hs-422]
+group = "servo"
+description = "Hitec HS-422 standard servo"
+kind = "servo"
+typical_a = 0.18
+peak_a = 0.75
+idle_a = 0.008
+min_voltage = 4.8
+max_voltage = 6.0
+note = "datasheet figures at 6 V; typical is the free-running current, so a loaded servo draws more"
+reference = "https://cdn.sparkfun.com/assets/1/1/f/a/3/HCS_HS-422_Specsheet_v2.2__102623.pdf"
+
+# ---- Sensors ----
+
+[load.hc-sr04]
+group = "sensor"
+description = "HC-SR04 ultrasonic distance sensor"
+kind = "other"
+typical_a = 0.015
+peak_a = 0.015
+min_voltage = 4.5
+max_voltage = 5.5
+note = "datasheet 15 mA at 5 V"
+reference = "https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf"
+
+[load.vl53l0x]
+group = "sensor"
+description = "VL53L0X laser distance sensor board"
+kind = "other"
+typical_a = 0.02
+peak_a = 0.04
+min_voltage = 2.6
+max_voltage = 5.5
+note = "Pololu carrier board figures"
+reference = "https://www.pololu.com/product/2490"
+
+[load.vl53l1x]
+group = "sensor"
+description = "VL53L1X long-range laser distance sensor board"
+kind = "other"
+typical_a = 0.02
+peak_a = 0.04
+min_voltage = 2.6
+max_voltage = 5.5
+note = "Pololu carrier board figures"
+reference = "https://www.pololu.com/product/3415"
+
+[load.sharp-gp2y0a21]
+group = "sensor"
+description = "Sharp GP2Y0A21 infrared distance sensor"
+kind = "other"
+typical_a = 0.03
+peak_a = 0.03
+min_voltage = 4.5
+max_voltage = 5.5
+note = "average figure; it draws short bursts above this, so add a 10 uF capacitor"
+reference = "https://www.pololu.com/product/136"
+
+[load.qtr-8rc]
+group = "sensor"
+description = "QTR-8RC line sensor array"
+kind = "other"
+typical_a = 0.1
+peak_a = 0.1
+min_voltage = 3.3
+max_voltage = 5.5
+note = "Pololu's figure"
+reference = "https://www.pololu.com/product/961"
+
+[load.dht22]
+group = "sensor"
+description = "DHT22 temperature and humidity sensor"
+kind = "other"
+typical_a = 0.0015
+peak_a = 0.0015
+idle_a = 5e-05
+min_voltage = 3.3
+max_voltage = 6.0
+note = "datasheet figures"
+reference = "https://cdn.sparkfun.com/assets/f/7/d/9/c/DHT22.pdf"
+
+[load.bme280]
+group = "sensor"
+description = "BME280 pressure, temperature and humidity module"
+kind = "other"
+typical_a = 0.001
+peak_a = 0.001
+min_voltage = 3.3
+max_voltage = 5.5
+note = "typical module figures"
+reference = "https://lastminuteengineers.com/bme280-arduino-tutorial/"
+
+[load.ds18b20]
+group = "sensor"
+description = "DS18B20 temperature probe"
+kind = "other"
+typical_a = 0.001
+peak_a = 0.001
+min_voltage = 3.0
+max_voltage = 5.5
+note = "about 1 mA while measuring"
+reference = "https://lastminuteengineers.com/ds18b20-arduino-tutorial/"
+
+[load.hc-sr501]
+group = "sensor"
+description = "HC-SR501 PIR motion sensor"
+kind = "other"
+typical_a = 0.002
+peak_a = 0.002
+min_voltage = 4.5
+max_voltage = 12.0
+note = "under 2 mA"
+reference = "https://lastminuteengineers.com/pir-sensor-arduino-tutorial/"
+
+[load.mq-2]
+group = "sensor"
+description = "MQ-2 gas sensor module"
+kind = "other"
+typical_a = 0.16
+peak_a = 0.16
+min_voltage = 4.5
+max_voltage = 5.5
+note = "worked out from under 800 mW heater use at 5 V"
+reference = "https://lastminuteengineers.com/mq2-gas-senser-arduino-tutorial/"
+
+[load.mpu6050]
+group = "sensor"
+description = "MPU6050 accelerometer and gyro module"
+kind = "other"
+typical_a = 0.0036
+peak_a = 0.0036
+note = "chip uses under 3.6 mA; the module takes 5 V through its own regulator"
+reference = "https://lastminuteengineers.com/mpu6050-accel-gyro-arduino-tutorial/"
+
+# ---- Radio and position ----
+
+[load.neo-6m]
+group = "wireless"
+description = "NEO-6M GPS module"
+kind = "other"
+typical_a = 0.045
+peak_a = 0.045
+note = "about 45 mA in normal use; no peak given; the module has its own regulator"
+reference = "https://lastminuteengineers.com/neo6m-gps-arduino-tutorial/"
+
+[load.nrf24l01]
+group = "wireless"
+description = "nRF24L01+ radio (no amplifier)"
+kind = "other"
+typical_a = 0.0135
+peak_a = 0.0135
+min_voltage = 1.9
+max_voltage = 3.6
+note = "not for the amplified PA/LNA version"
+reference = "https://lastminuteengineers.com/nrf24l01-arduino-wireless-communication/"
+
+[load.sim800l]
+group = "wireless"
+description = "SIM800L GSM module"
+kind = "other"
+typical_a = 0.2
+peak_a = 2.0
+min_voltage = 3.4
+max_voltage = 4.4
+note = "2 A bursts while transmitting; average current assumed"
+reference = "https://lastminuteengineers.com/sim800l-gsm-module-arduino-tutorial/"
+
+# ---- Lights and displays ----
+
+[load.ssd1306-oled]
+group = "display"
+description = "SSD1306 0.96 inch OLED screen"
+kind = "other"
+typical_a = 0.02
+peak_a = 0.02
+min_voltage = 3.3
+max_voltage = 5.5
+note = "about 20 mA"
+reference = "https://lastminuteengineers.com/oled-display-arduino-tutorial/"
+
+[load.neopixel]
+group = "display"
+description = "NeoPixel / WS2812 LED (set how many LEDs)"
+kind = "other"
+typical_a = 0.02
+peak_a = 0.06
+max_voltage = 5.5
+note = "per LED: 20 mA rule of thumb, 60 mA at full white"
+reference = "https://learn.adafruit.com/adafruit-neopixel-uberguide/powering-neopixels"
+
+# ---- Actuators ----
+
+[load.relay-5v]
+group = "actuator"
+description = "5 V relay module"
+kind = "other"
+typical_a = 0.07
+peak_a = 0.07
+min_voltage = 4.5
+max_voltage = 5.5
+note = "about 70 mA per energised relay"
+reference = "https://lastminuteengineers.com/one-channel-relay-module-arduino-tutorial/"
+
+[load.solenoid-12v]
+group = "actuator"
+description = "Small push-pull solenoid, 12 V"
+kind = "motor"
+typical_a = 0.3
+peak_a = 0.3
+max_voltage = 13.2
+note = "Adafruit 412, about 300 mA; use a flyback diode"
+reference = "https://www.adafruit.com/products/412"
+
+[load.pump-peristaltic-12v]
+group = "actuator"
+description = "Peristaltic liquid pump, 12 V"
+kind = "motor"
+typical_a = 0.3
+peak_a = 0.3
+max_voltage = 13.2
+note = "Adafruit 1150, 200 to 300 mA; start-up current not given"
+reference = "https://www.adafruit.com/products/1150"
+
+[load.pump-peristaltic-5v]
+group = "actuator"
+description = "Peristaltic liquid pump, 5 to 6 V"
+kind = "motor"
+typical_a = 0.5
+peak_a = 0.5
+max_voltage = 6.6
+note = "Adafruit 3910; start-up current not given"
+reference = "https://www.adafruit.com/products/3910"
+
+[load.air-pump-5v]
+group = "actuator"
+description = "Small air and vacuum pump, 5 V"
+kind = "motor"
+typical_a = 0.35
+peak_a = 0.5
+max_voltage = 6.0
+note = "measured: 350 mA free, 500 mA with the outlet blocked"
+reference = "https://courses.ideate.cmu.edu/16-376/s2023/ref/text/hardware/motor-pump.html"
+
+# ---- More boards ----
+
+[load.raspberry-pi-5]
+group = "board"
+description = "Raspberry Pi 5 (5 V)"
+kind = "logic"
+typical_a = 1.8
+peak_a = 5.0
+idle_a = 0.6
+min_voltage = 4.75
+max_voltage = 5.25
+note = "peak is the recommended supply, which includes USB devices; typical and idle from published full-load and idle wattage"
+reference = "https://raspberrytips.com/how-to-power-a-raspberry-pi/"
+
+[load.raspberry-pi-4]
+group = "board"
+description = "Raspberry Pi 4 (5 V)"
+kind = "logic"
+typical_a = 1.6
+peak_a = 3.0
+idle_a = 0.58
+min_voltage = 4.75
+max_voltage = 5.25
+note = "peak is the recommended supply, which includes USB devices; typical and idle from published full-load and idle wattage"
+reference = "https://raspberrytips.com/how-to-power-a-raspberry-pi/"
+
+[load.raspberry-pi-3b-plus]
+group = "board"
+description = "Raspberry Pi 3 B+ (5 V)"
+kind = "logic"
+typical_a = 1.05
+peak_a = 2.5
+idle_a = 0.38
+min_voltage = 4.75
+max_voltage = 5.25
+note = "peak is the recommended supply, which includes USB devices; typical and idle from published full-load and idle wattage"
+reference = "https://raspberrytips.com/how-to-power-a-raspberry-pi/"
+
+[load.raspberry-pi-zero-2w]
+group = "board"
+description = "Raspberry Pi Zero 2 W (5 V)"
+kind = "logic"
+typical_a = 0.28
+peak_a = 2.0
+idle_a = 0.08
+min_voltage = 4.75
+max_voltage = 5.25
+note = "peak is the recommended supply, which includes USB devices; typical and idle from published full-load and idle wattage"
+reference = "https://raspberrytips.com/how-to-power-a-raspberry-pi/"
+
+[load.esp32-cam]
+group = "board"
+description = "ESP32-CAM camera board"
+kind = "logic"
+typical_a = 0.16
+peak_a = 0.27
+min_voltage = 4.75
+max_voltage = 5.5
+note = "streaming 100 to 160 mA, 270 mA with the flash on"
+reference = "https://lastminuteengineers.com/getting-started-with-esp32-cam/"
