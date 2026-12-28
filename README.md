@@ -1,11 +1,23 @@
 # powerpreflight
 
+[![CI](https://github.com/xtan-slash/powerpreflight/actions/workflows/ci.yml/badge.svg)](https://github.com/xtan-slash/powerpreflight/actions/workflows/ci.yml)
+[![Website](https://github.com/xtan-slash/powerpreflight/actions/workflows/pages.yml/badge.svg)](https://xtan-slash.github.io/powerpreflight/)
+
 **Check your robot's power budget before you build it.**
 
+### [Try it in your browser](https://xtan-slash.github.io/powerpreflight/)
+
+Nothing to install. Pick **A robot with mistakes** under **Load an example** to
+see what it catches. The first visit takes a few seconds to load. The checks run
+in your browser, and your design is only sent elsewhere if you use the AI helper.
+
+![The app listing six power problems in a robot design, each with a suggested fix](docs/app.png)
+
+## What it catches
+
 A robot that reboots when its servos move usually has a power problem that
-could have been spotted on paper. Describe your battery, regulators and loads
-in one small text file, and `powerpreflight` does the sums and points at the
-weak spots.
+could have been spotted on paper. Describe your battery, regulators and loads,
+and `powerpreflight` does the sums and points at the weak spots.
 
 - Regulator and battery overloads, at typical and peak current
 - Regulators that drop out when the battery runs low
@@ -17,7 +29,7 @@ weak spots.
 Name your parts and how they are wired, and it looks up the figures.
 No dependencies, works offline, and runs in CI. Needs Python 3.11 or newer.
 
-Use it whichever way suits you:
+## Ways to use it
 
 | | How | Needs |
 |---|---|---|
@@ -25,7 +37,9 @@ Use it whichever way suits you:
 | App on your computer | `powerpreflight ui` | Python; works offline |
 | Terminal | `powerpreflight new` or `check` | Python; works offline |
 
-## Quick start
+## Install it on your computer
+
+The command below needs Git as well as Python.
 
 ```bash
 pip install --upgrade git+https://github.com/xtan-slash/powerpreflight
@@ -70,7 +84,9 @@ your design and the checker's report to the AI service you choose (Google Gemini
 Anthropic Claude, or anything OpenAI-compatible, including a local Ollama), using
 your own API key. The key is kept for the browser tab unless you ask the app to
 remember it, and it goes only to that service. The helper can propose a changed
-design, which you load and check with one click.
+design, which you load and check with one click. It is new and has so far been
+tested only against stand-in services, so please open an issue if yours gives an
+error.
 
 No key? **Copy for another AI** puts the same question and report on your
 clipboard. Everything else works without any AI. AI answers can be wrong: trust
