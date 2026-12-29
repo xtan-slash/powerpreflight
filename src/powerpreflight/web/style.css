@@ -1,15 +1,17 @@
-/* A bench instrument: cool greys, engineering lettering, and colour that only
-   ever means status (red problem, amber check, green fine). */
+/* Light yellow on grey, with engineering lettering. Red, amber and green only
+   ever mean status (problem, check, fine). */
 :root {
-  --bg: #eef1f3; --panel: #fff; --ink: #16232c; --muted: #566874; --line: #c9d4da;
-  --bad: #b8242a; --warn: #8f5900; --ok: #17704a; --focus: #1f6feb;
+  --bg: #e5e5e2; --panel: #fffbe3; --field: #fffef8; --ink: #2d3033; --muted: #585c61; --line: #cbc8b4;
+  --accent: #ffe680; --on-accent: #2d3033; --bar: #44474c; --bar-ink: #d9dadd; --bar-title: #ffec99;
+  --bad: #b3232a; --warn: #8a4b00; --ok: #176b47; --focus: #1f5fbf;
   --display: "Bahnschrift", "DIN Alternate", "Barlow", "Segoe UI", system-ui, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #10181e; --panel: #18242c; --ink: #e4ecf0; --muted: #9bafba; --line: #32434e;
-    --bad: #ff8085; --warn: #f2b445; --ok: #5fce99; --focus: #7db1ff;
+    --bg: #2a2b2e; --panel: #36383c; --field: #2f3135; --ink: #f3f0dd; --muted: #bbbcb6; --line: #55575c;
+    --accent: #f7e183; --bar: #202124; --bar-ink: #c9cac6;
+    --bad: #ff9095; --warn: #ffb454; --ok: #6fd6a5; --focus: #8cbcff;
     color-scheme: dark;
   }
 }
@@ -24,17 +26,18 @@ p { margin: 6px 0; }
 a { color: inherit; }
 header {
   display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
-  padding: 14px 20px; background: var(--panel); border-bottom: 2px solid var(--ink);
+  padding: 14px 20px; background: var(--bar); border-bottom: 4px solid var(--accent);
 }
-header p { margin: 0; color: var(--muted); }
-.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+header h1 { color: var(--bar-title); }
+header p { margin: 0; color: var(--bar-ink); }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; color: var(--ink); }
 button, input, select, textarea {
-  font: inherit; color: inherit; background: var(--panel);
+  font: inherit; color: inherit; background: var(--field);
   border: 1px solid var(--line); border-radius: 4px; padding: 7px 10px; min-width: 0;
 }
 button, select { cursor: pointer; }
 button:hover, select:hover { border-color: var(--ink); }
-button.primary { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 button.link { border: 0; background: none; padding: 0; color: var(--muted); text-decoration: underline; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 #status { margin: 0; padding: 8px 20px; background: var(--ink); color: var(--panel); }
@@ -55,12 +58,13 @@ summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
 #search { width: 100%; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .chips button { padding: 3px 10px; font-size: .85rem; border-radius: 99px; }
-.chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--muted); color: var(--on-accent); }
 .picker { list-style: none; margin: 0 0 10px; padding: 0; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; }
 .picker li + li { border-top: 1px solid var(--line); }
 .picker li.hint { padding: 8px 10px; }
 .picker button { display: flex; width: 100%; justify-content: space-between; gap: 12px; text-align: left; border: 0; border-radius: 0; }
-.picker button:hover { background: var(--bg); }
+.picker button:hover { background: var(--accent); color: var(--on-accent); }
+.picker button:hover small { color: var(--on-accent); }
 .picker small { color: var(--muted); white-space: nowrap; }
 .verdict { font-size: 1.7rem; line-height: 1.2; margin-bottom: 14px; }
 .verdict.bad { color: var(--bad); }
@@ -83,7 +87,7 @@ summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
 .wire { fill: none; stroke: var(--ok); }
 .wire.warn { stroke: var(--warn); }
 .wire.bad { stroke: var(--bad); }
-.node rect { fill: var(--panel); stroke: var(--ink); stroke-width: 1; }
+.node rect { fill: var(--field); stroke: var(--ink); stroke-width: 1; }
 .node.warn rect { stroke: var(--warn); stroke-width: 2.5; }
 .node.bad rect { stroke: var(--bad); stroke-width: 2.5; }
 .node text { fill: var(--muted); font-size: 11px; }
