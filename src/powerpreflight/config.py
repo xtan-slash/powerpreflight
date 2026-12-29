@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import math
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from . import library
+from .electronics import WIRE_AMPS, Diode, Switch, Wire, awg_mm2
 
 BATTERY = "battery"
 SWITCHING = ("buck", "boost", "buck-boost")
@@ -34,6 +35,9 @@ class Battery:
     capacity_mah: float
     max_discharge_a: float
     usable_fraction: float
+    wire: Wire | None = None
+    diode: Diode | None = None
+    capacitor_v: float | None = None
 
 
 @dataclass(frozen=True)
@@ -53,6 +57,9 @@ class Rail:
     channels: int | None = None
     channel_a: float | None = None
     channel_peak_a: float | None = None
+    wire: Wire | None = None
+    diode: Diode | None = None
+    capacitor_v: float | None = None
 
 
 @dataclass(frozen=True)
@@ -67,6 +74,15 @@ class Load:
     duty: float
     min_voltage: float | None
     max_voltage: float | None
+    wire: Wire | None = None
+    diode: Diode | None = None
+    switch: Switch | None = None
+    control_v: float = 5.0
+    flyback: bool = False
+    vf: float | None = None  # set for an LED
+    max_a: float | None = None  # set for an LED
+    resistor_ohm: float | None = None
+    resistor_w: float = 0.25
 
 
 @dataclass(frozen=True)
@@ -95,6 +111,18 @@ class _Table:
         if not isinstance(value, str) or not value.strip():
             raise ConfigError(f"{self.where}: '{key}' must be non-empty text")
         return value.strip()
+
+    def optional_text(self, key: str) -> str | None:
+        return self.text(key) if key in self._data else None
+
+    def flag(self, key: str) -> bool:
+        value = self._data.pop(key, False)
+        if not isinstance(value, bool):
+            raise ConfigError(f"{self.where}: '{key}' must be true or false")
+        return value
+
+    def rest(self) -> dict:
+        return self._data
 
     def choice(self, key: str, options: tuple[str, ...], default: str | None = None) -> str:
         value = self.text(key, default)
@@ -237,7 +265,50 @@ def _battery(data: object, notes: list[str]) -> Battery:
     return battery
 
 
-def _rail(data: object, index: int) -> Rail:
+def _wire(t: _Table) -> Wire | None:
+    awg = t.number("wire_awg", required=False, positive=True)
+    mm2 = t.number("wire_mm2", required=False, positive=True)
+    length = t.number("wire_length_m", required=False, positive=True)
+    if awg is not None and mm2 is not None:
+        raise ConfigError(f"{t.where}: give wire_awg or wire_mm2, not both")
+    if awg is not None:
+        if awg not in WIRE_AMPS:
+            sizes = ", ".join(str(size) for size in sorted(WIRE_AMPS))
+            raise ConfigError(f"{t.where}: 'wire_awg' must be one of {sizes}")
+        return Wire(awg_mm2(int(awg)), int(awg), length or 0.0)
+    if mm2 is not None:
+        if mm2 < 0.05:
+            raise ConfigError(f"{t.where}: 'wire_mm2' must be at least 0.05")
+        return Wire(mm2, None, length or 0.0)
+    if length is not None:
+        raise ConfigError(f"{t.where}: 'wire_length_m' needs wire_awg or wire_mm2")
+    return None
+
+
+def _component(t: _Table, key: str, category: str, make, notes: list[str]):
+    """A diode or transistor named from the parts library."""
+    wanted = t.optional_text(key)
+    if wanted is None:
+        return None
+    found = library.lookup(category, wanted)
+    if found is None:
+        raise ConfigError(f"{t.where}: {library.unknown(category, wanted)}")
+    name, entry = found
+    notes.append(f"{name}: {entry['note']}")
+    values = {k: v for k, v in entry.items() if k not in library.ABOUT}
+    return make(name, **values)
+
+
+def _supply_parts(t: _Table, notes: list[str]) -> dict:
+    """What a battery or rail can have on its output."""
+    return {
+        "wire": _wire(t),
+        "diode": _component(t, "diode", "diode", Diode, notes),
+        "capacitor_v": t.number("capacitor_v", required=False, positive=True),
+    }
+
+
+def _rail(data: object, index: int, notes: list[str]) -> Rail:
     t = _Table(data, f"[[rails]] #{index}")
     name = t.text("name")
     t.where = f"rail '{name}'"
@@ -272,6 +343,7 @@ def _rail(data: object, index: int) -> Rail:
     min_input_v = t.number("min_input_v", required=False, positive=True)
     max_input_v = t.number("max_input_v", required=False, positive=True)
     drop_v = t.number("drop_v", 0.0)
+    extras = _supply_parts(t, notes)
     channels = channel_a = channel_peak_a = None
     if kind == "driver":
         channels = t.count("channels")
@@ -289,20 +361,50 @@ def _rail(data: object, index: int) -> Rail:
     return Rail(
         name, kind, source, output_voltage, max_current_a, peak_current_a,
         efficiency, dropout_v, max_dissipation_w, min_input_v, max_input_v,
-        drop_v, channels, channel_a, channel_peak_a,
+        drop_v, channels, channel_a, channel_peak_a, **extras,
     )
 
 
-def _load(data: object, index: int) -> Load:
+def _load(data: object, index: int, notes: list[str]) -> Load:
     t = _Table(data, f"[[loads]] #{index}")
     name = t.text("name")
     t.where = f"load '{name}'"
     rail = t.text("rail", BATTERY)
     kind = t.choice("kind", LOAD_KINDS, "other")
     quantity = t.number("quantity", 1, positive=True)
-    typical_a = t.number("typical_a")
-    peak_a = t.number("peak_a")
-    idle_a = t.number("idle_a", 0.0)
+    vf = t.number("vf", required=False, positive=True)
+    resistor_ohm = t.number("resistor_ohm", required=False, positive=True)
+    max_a = resistor_w = None
+    if vf is not None:
+        max_a = t.number("max_a", 0.02, positive=True)
+    else:
+        t.forbid("only applies to an LED; give its 'vf' too", "max_a")
+    for key, value, least in (("resistor_ohm", resistor_ohm, 0.01), ("max_a", max_a, 0.001)):
+        if value is not None and value < least:
+            raise ConfigError(f"load '{name}': '{key}' must be at least {least}")
+    if resistor_ohm is not None:
+        resistor_w = t.number("resistor_w", 0.25, positive=True)
+    else:
+        t.forbid("needs resistor_ohm", "resistor_w")
+    if vf is None and resistor_ohm is None:
+        typical_a = t.number("typical_a")
+        peak_a = t.number("peak_a")
+        idle_a = t.number("idle_a", 0.0)
+    else:
+        t.forbid(
+            "is worked out from the resistor or LED, so remove it",
+            "typical_a", "peak_a", "idle_a",
+        )
+        typical_a = peak_a = idle_a = 0.0  # filled in once the rail voltage is known
+    wire = _wire(t)
+    diode = _component(t, "diode", "diode", Diode, notes)
+    switch = _component(t, "switch", "transistor", Switch, notes)
+    if switch is not None:
+        control_v = t.number("control_v", 5.0, positive=True)
+    else:
+        t.forbid("needs a 'switch'", "control_v")
+        control_v = 5.0
+    flyback = t.flag("flyback")
     duty = t.number("duty", 1.0, maximum=1.0)
     min_voltage = t.number("min_voltage", required=False, positive=True)
     max_voltage = t.number("max_voltage", required=False, positive=True)
@@ -317,7 +419,8 @@ def _load(data: object, index: int) -> Load:
         raise ConfigError(f"load '{name}': min_voltage is higher than max_voltage")
     return Load(
         name, rail, kind, int(quantity), typical_a, peak_a, idle_a, duty,
-        min_voltage, max_voltage,
+        min_voltage, max_voltage, wire, diode, switch, control_v, flyback,
+        vf, max_a, resistor_ohm, resistor_w or 0.25,
     )
 
 
@@ -338,13 +441,15 @@ def parse(data: dict) -> Robot:
     if "battery" not in data:
         raise ConfigError("missing [battery] table")
     notes: list[str] = []
-    battery = _battery(data.pop("battery"), notes)
+    table = _Table(data.pop("battery"), "[battery]")
+    extras = _supply_parts(table, notes)
+    battery = replace(_battery(table.rest(), notes), **extras)
     rails = tuple(
-        _rail(_from_library(item, ("regulator", "driver"), f"[[rails]] #{i}", notes), i)
+        _rail(_from_library(item, ("regulator", "driver"), f"[[rails]] #{i}", notes), i, notes)
         for i, item in enumerate(_list(data.pop("rails", []), "rails"), 1)
     )
     loads = tuple(
-        _load(_from_library(item, ("load",), f"[[loads]] #{i}", notes), i)
+        _load(_from_library(item, ("load",), f"[[loads]] #{i}", notes), i, notes)
         for i, item in enumerate(_list(data.pop("loads", []), "loads"), 1)
     )
     if data:

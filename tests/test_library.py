@@ -33,6 +33,10 @@ class Library(unittest.TestCase):
                         robot(rails=[{"part": name, "output_voltage": 5}])
                     elif category == "driver":
                         robot(rails=[{"part": name, "name": "driver"}])
+                    elif category == "diode":
+                        robot(loads=[dict(BOARD, diode=name)])
+                    elif category == "transistor":
+                        robot(loads=[dict(BOARD, switch=name)])
                     else:
                         robot(loads=[{"part": name}])
 

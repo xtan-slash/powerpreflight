@@ -8,7 +8,7 @@ import random
 import unittest
 
 from powerpreflight import library
-from powerpreflight.analyze import analyze
+from powerpreflight.analyze import analyze, resolve
 from powerpreflight.cli import format_markdown
 from powerpreflight.config import SWITCHING, parse
 
@@ -92,7 +92,7 @@ class Combinations(unittest.TestCase):
             total = report.battery_current
             where = f"robot {number}: {design}"
 
-            expected = battery_peak(robot)
+            expected = battery_peak(resolve(robot))
             self.assertAlmostEqual(total.peak, expected, delta=1e-9 * (1 + expected), msg=where)
             self.assertGreaterEqual(total.average, 0, where)
             if all(r.voltage.low > 0 for r in report.rails):
@@ -105,7 +105,7 @@ class Combinations(unittest.TestCase):
             codes.update(f.code for f in report.findings)
         # The sample is varied enough to reach these checks. No linear regulator is
         # built in (PP005), and no run time target is set (PP008).
-        self.assertEqual(codes, {f"PP00{n}" for n in (1, 2, 3, 4, 6, 7, 9)})
+        self.assertEqual(codes, {f"PP00{n}" for n in (1, 2, 3, 4, 6, 7, 9)} | {"PP012"})
 
 
 if __name__ == "__main__":

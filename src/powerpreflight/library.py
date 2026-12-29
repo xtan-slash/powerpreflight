@@ -7,7 +7,7 @@ import tomllib
 from functools import lru_cache
 from importlib import resources
 
-CATEGORIES = ("cell", "regulator", "driver", "load")
+CATEGORIES = ("cell", "regulator", "driver", "load", "diode", "transistor")
 # Keys that describe a part and are not passed on to the checker.
 ABOUT = ("description", "note", "reference", "group", "chemistry")
 

@@ -46,6 +46,9 @@
       "Keep answers short and practical. Mention safety when it matters (lithium cells, fuses, stall current).",
       "If you propose a changed or new design, give the whole design once in a ```toml code block in the same format " +
         "as the current one; the app will offer to load it and check it. Use only part names from the list, or give every figure yourself.",
+      "Other settings: wire_awg (even numbers 10 to 30) or wire_mm2, with wire_length_m, on the battery, rails and loads; " +
+        "diode on any of them; capacitor_v on the battery and rails; on loads switch (a transistor), control_v, flyback, resistor_ohm and resistor_w. " +
+        "For an LED use an led- part with resistor_ohm and give no currents.",
       "",
       "Current design (JSON):",
       JSON.stringify(design),

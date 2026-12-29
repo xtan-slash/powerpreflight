@@ -13,6 +13,8 @@ max_voltage = 8.4        # fully charged
 capacity_mah = 2200
 max_discharge_a = 40
 usable_fraction = 0.8
+# wire_awg = 18          # wire thickness; wire_mm2 also works
+# wire_length_m = 0.2    # one way
 
 [[rails]]
 name = "logic 5V"
@@ -61,3 +63,10 @@ typical_a = 0.6
 peak_a = 3.0
 duty = 0.7
 max_voltage = 9.0
+
+# An LED with its resistor. Remove the # marks to use it.
+# [[loads]]
+# name = "status LED"
+# part = "led-red"
+# rail = "logic 5V"
+# resistor_ohm = 220
