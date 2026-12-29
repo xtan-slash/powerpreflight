@@ -10,21 +10,27 @@ Assumptions (also listed in the README):
   lower voltage, so its output follows the input once the input is higher.
 * A linear regulator, a motor driver or a direct rail passes current straight
   through. A motor driver also loses a fixed voltage.
-* Wiring resistance, capacitors and regulator quiescent current are ignored.
+* Wire resistance is only used to check voltage at the parts, at peak current.
+  It does not change the currents. A diode or switch loses a fixed voltage.
+* An LED or resistor draws (supply - forward voltage) / resistance.
+* Capacitors are only checked for voltage rating. Regulator quiescent current
+  is ignored.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from . import library
-from .config import BATTERY, SWITCHING, Rail, Robot
+from .config import BATTERY, SWITCHING, Load, Rail, Robot
+from .electronics import RESISTOR_WATTS, next_resistor, thinnest_gauge
 
 ERROR = "error"
 WARNING = "warning"
 
 HEADROOM = 0.8  # warn above this fraction of a rating
 NOISY = ("motor", "servo")  # load kinds that cause current spikes
+MAX_WIRE_LOSS = 0.05  # warn when one wire loses more than this share of the voltage
 _EPSILON = 1e-9  # keeps exact-limit values from tripping on rounding
 
 
@@ -244,13 +250,197 @@ def _shared_supply(robot: Robot) -> list[Finding]:
     return findings
 
 
-def analyze(robot: Robot) -> Report:
+def _wiring(robot: Robot, voltage_of, current_of) -> list[Finding]:
+    """PP010: wire too thin for its current. PP011: wire loses too much voltage."""
+    findings = []
+    rails = {rail.name: rail for rail in robot.rails}
+
+    def check(subject: str, wire, amps: float, peak: float) -> None:
+        if wire is None:
+            return
+        rating = wire.rating_a
+        if not _over(amps, rating * HEADROOM) and not _over(peak, rating):
+            return
+        if _over(amps, rating):
+            severity, text = ERROR, f"carries {amps:.2f} A, over its {rating:g} A rating"
+        elif _over(amps, rating * HEADROOM):
+            severity, text = WARNING, f"carries {amps:.2f} A, above 80% of its {rating:g} A rating"
+        else:
+            severity, text = WARNING, f"can carry {peak:.2f} A at peak, over its {rating:g} A rating"
+        awg = thinnest_gauge(amps, peak, HEADROOM)
+        findings.append(Finding(
+            "PP010", severity, subject, f"{wire.label} wire {text}",
+            f"use AWG {awg} or thicker" if awg is not None
+            else "split the current over several wires, or use wire thicker than AWG 10",
+        ))
+
+    def loss(wire, peak: float) -> float:
+        return 0.0 if wire is None else wire.drop_v(peak)
+
+    def too_much(subject: str, wire, peak: float, volts: float) -> None:
+        lost = loss(wire, peak)
+        if _over(lost, volts * MAX_WIRE_LOSS):
+            findings.append(Finding(
+                "PP011", WARNING, subject,
+                f"{wire.label} wire loses {lost:.2f} V of {volts:.2f} V at peak",
+                "use thicker wire or make it shorter",
+            ))
+
+    def upstream(name: str) -> float:
+        """Volts lost in wires before the parts on `name`; a regulator makes up the rest."""
+        if name == BATTERY:
+            return loss(robot.battery.wire, current_of(BATTERY).peak)
+        rail = rails[name]
+        own = loss(rail.wire, current_of(name).peak)
+        if rail.type in ("direct", "driver"):
+            own += upstream(rail.source)
+        return own
+
+    for name, supply in [(BATTERY, robot.battery), *rails.items()]:
+        current = current_of(name)
+        subject = robot.battery.name if name == BATTERY else name
+        check(subject, supply.wire, current.busy, current.peak)
+        too_much(subject, supply.wire, current.peak, voltage_of(name).nominal)
+
+    for load in robot.loads:  # each unit of a load has its own wire
+        check(load.name, load.wire, load.typical_a, load.peak_a)
+        volts = voltage_of(load.rail)
+        low = volts.low - _series_drop(load, load.peak_a)
+        lost = upstream(load.rail) + loss(load.wire, load.peak_a)
+        needed = load.min_voltage
+        if needed is not None and lost and not _over(needed, low) and _over(needed, low - lost):
+            findings.append(Finding(
+                "PP011", WARNING, load.name,
+                f"can see {low - lost:.2f} V at peak after {lost:.2f} V is lost in the "
+                f"wires, under the {needed:.2f} V it needs",
+                "use thicker, shorter wires, or raise the supply voltage",
+            ))
+        else:
+            too_much(load.name, load.wire, load.peak_a, volts.nominal)
+    return findings
+
+
+def _components(robot: Robot, voltage_of, current_of) -> list[Finding]:
+    """PP012-PP017: LEDs, resistors, diodes, transistors and capacitors."""
+    findings = []
+
+    def add(code: str, severity: str, subject: str, message: str, suggestion: str) -> None:
+        findings.append(Finding(code, severity, subject, message, suggestion))
+
+    def diode(subject: str, part, amps: float, peak: float, volts: float) -> None:
+        if part is None:
+            return
+        rating = part.current_a
+        bigger = "use a diode with a higher current rating"
+        if _over(amps, rating):
+            add("PP014", ERROR, subject,
+                f"{part.name} carries {amps:.2f} A, over its {rating:g} A rating", bigger)
+        elif _over(amps, rating * HEADROOM) or _over(peak, rating):
+            add("PP014", WARNING, subject,
+                f"{part.name} carries {amps:.2f} A, {peak:.2f} A at peak, close to or over "
+                f"its {rating:g} A rating", bigger)
+        if _over(volts, part.reverse_v):
+            add("PP014", ERROR, subject,
+                f"{part.name} blocks {part.reverse_v:g} V, but the supply reaches {volts:.2f} V",
+                "use a diode with a higher reverse voltage")
+
+    def capacitor(subject: str, rated: float | None, volts: float) -> None:
+        if rated is None or not _over(volts, rated * HEADROOM):
+            return
+        over = _over(volts, rated)
+        add("PP017", ERROR if over else WARNING, subject,
+            f"capacitor rated {rated:g} V sees up to {volts:.2f} V",
+            f"use a capacitor rated {volts / HEADROOM:.0f} V or more")
+
+    battery = robot.battery
+    total = current_of(BATTERY)
+    diode(battery.name, battery.diode, total.busy, total.peak, battery.max_voltage)
+    capacitor(battery.name, battery.capacitor_v, voltage_of(BATTERY).high)
+    for rail in robot.rails:
+        out = current_of(rail.name)
+        diode(rail.name, rail.diode, out.busy, out.peak, voltage_of(rail.name).high)
+        capacitor(rail.name, rail.capacitor_v, voltage_of(rail.name).high)
+
+    for load in robot.loads:
+        volts = voltage_of(load.rail)
+        diode(load.name, load.diode, load.typical_a, load.peak_a, volts.high)
+
+        if load.vf is not None:
+            drive = volts.high - _series_drop(load, 0.0)
+            resistor = next_resistor(max(drive - load.vf, 0.0) / (load.max_a * 0.75))
+            suggest = f"use a series resistor of {resistor:g} ohm or more"
+            low = volts.low - _series_drop(load, 0.0)
+            if _over(load.vf, low):
+                add("PP012", ERROR, load.name,
+                    f"LED needs {load.vf:g} V, but can get as little as {low:.2f} V",
+                    "power it from a higher voltage")
+            if load.resistor_ohm is None:
+                if _over(drive, load.vf):
+                    add("PP012", ERROR, load.name,
+                        "LED has no series resistor, so nothing limits its current", suggest)
+            elif _over(load.peak_a, load.max_a * HEADROOM):
+                over = _over(load.peak_a, load.max_a)
+                add("PP012", ERROR if over else WARNING, load.name,
+                    f"LED draws {load.peak_a * 1000:.0f} mA, "
+                    f"{'over' if over else 'close to'} its {load.max_a * 1000:g} mA rating",
+                    suggest)
+
+        if load.resistor_ohm is not None:
+            watts = load.peak_a**2 * load.resistor_ohm
+            if _over(watts, load.resistor_w * HEADROOM):
+                size = next((w for w in RESISTOR_WATTS if watts <= w * HEADROOM), None)
+                add("PP013", ERROR if _over(watts, load.resistor_w) else WARNING, load.name,
+                    f"resistor turns {watts:.2f} W into heat, rated {load.resistor_w:g} W",
+                    f"use a {size:g} W resistor" if size else "use more resistance or a power resistor")
+
+        part = load.switch
+        if part is None:
+            continue
+        amps, peak, rating = load.typical_a, load.peak_a, part.current_a
+        if _over(amps, rating):
+            add("PP015", ERROR, load.name,
+                f"{part.name} switches {amps:.2f} A, over its {rating:g} A rating",
+                "use a transistor or MOSFET with a higher current rating")
+        elif _over(amps, rating * HEADROOM) or _over(peak, rating):
+            add("PP015", WARNING, load.name,
+                f"{part.name} switches {amps:.2f} A, {peak:.2f} A at peak, close to or over "
+                f"its {rating:g} A rating",
+                "use a transistor or MOSFET with a higher current rating")
+        if _over(volts.high, part.max_v):
+            add("PP015", ERROR, load.name,
+                f"{part.name} is rated {part.max_v:g} V, but sees {volts.high:.2f} V",
+                "use a transistor or MOSFET with a higher voltage rating")
+        heat = part.lost_v(amps) * amps
+        if _over(heat, part.max_dissipation_w):
+            add("PP015", WARNING, load.name,
+                f"{part.name} turns {heat:.2f} W into heat, more than the "
+                f"{part.max_dissipation_w:g} W it can shed without a heatsink",
+                "add a heatsink or use a MOSFET with a lower on resistance")
+        if part.drive_v is not None and _over(part.drive_v, load.control_v):
+            add("PP015", WARNING, load.name,
+                f"{part.name} needs {part.drive_v:g} V on its gate to switch fully on, "
+                f"but the control pin gives {load.control_v:g} V",
+                "use a logic-level MOSFET or a gate driver")
+        if load.kind == "motor" and not load.flyback:
+            add("PP016", WARNING, load.name,
+                "motor is switched by a transistor with no flyback diode listed",
+                "put a diode across the motor, then set flyback = true")
+    return findings
+
+
+def _voltages(robot: Robot):
+    """A function giving the voltage a rail (or the battery) puts out."""
     battery = robot.battery
     rails = {rail.name: rail for rail in robot.rails}
-    findings: list[Finding] = []
+
+    def after(diode, volts: float) -> float:
+        return volts if diode is None else max(volts - diode.drop_v, 0.0)
 
     voltages = {
-        BATTERY: Volts(battery.min_voltage, battery.nominal_voltage, battery.max_voltage)
+        BATTERY: Volts(*(
+            after(battery.diode, volts)
+            for volts in (battery.min_voltage, battery.nominal_voltage, battery.max_voltage)
+        ))
     }
 
     def voltage_of(name: str) -> Volts:
@@ -273,10 +463,48 @@ def analyze(robot: Robot) -> Report:
                 # A buck or linear cannot put out more than it is fed, minus dropout.
                 return min(out, max(volts - rail.dropout_v, 0.0))
 
-            voltages[name] = Volts(
-                output(source.low), output(source.nominal), output(source.high)
-            )
+            voltages[name] = Volts(*(
+                after(rail.diode, output(volts))
+                for volts in (source.low, source.nominal, source.high)
+            ))
         return voltages[name]
+
+    return voltage_of
+
+
+def _series_drop(load: Load, amps: float) -> float:
+    """Volts lost in a load's own diode and switch."""
+    lost = load.diode.drop_v if load.diode else 0.0
+    return lost + (load.switch.lost_v(amps) if load.switch else 0.0)
+
+
+def resolve(robot: Robot) -> Robot:
+    """Work out the current of every LED and resistor from its rail voltage."""
+    voltage_of = _voltages(robot)
+
+    def worked_out(load: Load) -> Load:
+        if load.vf is None and load.resistor_ohm is None:
+            return load
+        if load.resistor_ohm is None:  # no resistor: budget the rating, and report it
+            return replace(load, typical_a=load.max_a, peak_a=load.max_a)
+        supply = voltage_of(load.rail)
+        forward = (load.vf or 0.0) + _series_drop(load, 0.0)
+
+        def amps(volts: float) -> float:
+            return max(volts - forward, 0.0) / load.resistor_ohm
+
+        return replace(load, typical_a=amps(supply.nominal), peak_a=amps(supply.high))
+
+    return replace(robot, loads=tuple(worked_out(load) for load in robot.loads))
+
+
+def analyze(robot: Robot) -> Report:
+    robot = resolve(robot)
+    battery = robot.battery
+    rails = {rail.name: rail for rail in robot.rails}
+    findings: list[Finding] = []
+
+    voltage_of = _voltages(robot)
 
     currents: dict[str, Current] = {}
 
@@ -369,11 +597,16 @@ def analyze(robot: Robot) -> Report:
 
     for load in robot.loads:
         volts = voltage_of(load.rail)
-        if load.min_voltage is not None and _over(load.min_voltage, volts.low):
+        lost = _series_drop(load, load.typical_a)
+        low = volts.low - lost
+        if load.min_voltage is not None and _over(load.min_voltage, low):
+            gets = (
+                f"it gets {low:.2f} V after its diode or switch" if lost
+                else f"'{load.rail}' can fall to {low:.2f} V"
+            )
             findings.append(Finding(
                 "PP004", ERROR, load.name,
-                f"needs at least {load.min_voltage:.2f} V, but '{load.rail}' can fall to "
-                f"{volts.low:.2f} V",
+                f"needs at least {load.min_voltage:.2f} V, but {gets}",
                 "raise the rail's minimum voltage or choose a load that accepts the available voltage range",
             ))
         if load.max_voltage is not None and _over(volts.high, load.max_voltage):
@@ -384,6 +617,8 @@ def analyze(robot: Robot) -> Report:
                 "lower the rail's maximum voltage or use a load rated for the available voltage",
             ))
 
+    findings.extend(_wiring(robot, voltage_of, current_of))
+    findings.extend(_components(robot, voltage_of, current_of))
     findings.extend(_shared_supply(robot))
 
     total = current_of(BATTERY)

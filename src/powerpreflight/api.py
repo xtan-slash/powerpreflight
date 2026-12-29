@@ -8,7 +8,7 @@ import tomllib
 from dataclasses import asdict
 
 from . import __version__, library
-from .analyze import analyze
+from .analyze import analyze, resolve
 from .cli import format_markdown
 from .config import ConfigError, parse
 from .wizard import _value
@@ -42,7 +42,7 @@ def _check(design: dict) -> dict:
     data = asdict(report)
     data.update(errors=report.errors, warnings=report.warnings)
     # "robot" is the design with every library figure filled in, for the diagram.
-    return {"report": data, "robot": asdict(robot), "markdown": format_markdown(report)}
+    return {"report": data, "robot": asdict(resolve(robot)), "markdown": format_markdown(report)}
 
 
 def handle(action: str, payload: dict) -> dict:

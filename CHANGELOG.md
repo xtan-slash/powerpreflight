@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Added: wire thickness (`wire_awg` or `wire_mm2`) and voltage drop checks
+  (PP010, PP011).
+- Added: LEDs and resistors, whose current is worked out from the resistor
+  (PP012, PP013).
+- Added: diodes, transistors and capacitor voltage ratings (PP014 to PP017),
+  with 5 LEDs, 5 diodes and 6 transistors in the parts library.
+- Added: fields for all of these in the app, and an "Add a resistor" button.
+
 ## 0.3.0
 
 - Added: `powerpreflight ui`, a point-and-click app with a wiring diagram that

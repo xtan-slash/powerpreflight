@@ -1531,3 +1531,151 @@ min_voltage = 4.75
 max_voltage = 5.5
 note = "streaming 100 to 160 mA, 270 mA with the flash on"
 reference = "https://lastminuteengineers.com/getting-started-with-esp32-cam/"
+
+# --- LEDs: give the resistor you use with resistor_ohm. For LEDs in series, set vf to the sum. ---
+
+[load.led-red]
+group = "led"
+description = "Red LED, 5 mm"
+kind = "other"
+vf = 2.0
+max_a = 0.02
+note = "about 2.0 V forward, 20 mA at most"
+reference = "https://sparkfun.com/products/9590"
+
+[load.led-yellow]
+group = "led"
+description = "Yellow LED, 5 mm"
+kind = "other"
+vf = 2.1
+max_a = 0.02
+note = "about 2.1 V forward at 20 mA"
+reference = "https://www.farnell.com/datasheets/1765254.pdf"
+
+[load.led-green]
+group = "led"
+description = "Green LED, 5 mm, standard yellow-green"
+kind = "other"
+vf = 2.2
+max_a = 0.02
+note = "about 2.2 V forward; bright pure-green LEDs need about 3.2 V"
+reference = "https://www.farnell.com/datasheets/1765254.pdf"
+
+[load.led-blue]
+group = "led"
+description = "Blue LED, 5 mm"
+kind = "other"
+vf = 3.2
+max_a = 0.02
+note = "about 3.2 V forward at 20 mA"
+reference = "https://www.farnell.com/datasheets/4807540.pdf"
+
+[load.led-white]
+group = "led"
+description = "White LED, 5 mm"
+kind = "other"
+vf = 3.1
+max_a = 0.02
+note = "about 3.1 V forward; rating kept at 20 mA"
+reference = "https://www.kitronik.co.uk/blog/led-datasheet"
+
+# --- Diodes: name one as 'diode' on the battery, a rail or a load. ---
+
+[diode.1n4001]
+description = "1N4001 rectifier, 1 A 50 V"
+current_a = 1.0
+drop_v = 1.1
+reverse_v = 50
+note = "drops up to 1.1 V at 1 A"
+reference = "https://sy-dep-epc-lpc.web.cern.ch/components/datasheets/epc-lpc%20(converters)/1N4007G_Diode_(ON-Semiconductor).pdf"
+
+[diode.1n4007]
+description = "1N4007 rectifier, 1 A 1000 V"
+current_a = 1.0
+drop_v = 1.1
+reverse_v = 1000
+note = "drops up to 1.1 V at 1 A"
+reference = "https://sy-dep-epc-lpc.web.cern.ch/components/datasheets/epc-lpc%20(converters)/1N4007G_Diode_(ON-Semiconductor).pdf"
+
+[diode.1n5408]
+description = "1N5408 rectifier, 3 A 1000 V"
+current_a = 3.0
+drop_v = 1.2
+reverse_v = 1000
+note = "drops up to 1.2 V at 3 A"
+reference = "https://drexel.edu/~/media/Files/engineering/labs/1n5400.ashx?la=en"
+
+[diode.1n5819]
+description = "1N5819 Schottky, 1 A 40 V"
+current_a = 1.0
+drop_v = 0.6
+reverse_v = 40
+note = "drops up to 0.6 V at 1 A"
+reference = "https://static.rapidonline.com/pdf/155370_da_en_01.pdf"
+
+[diode.1n5822]
+description = "1N5822 Schottky, 3 A 40 V"
+current_a = 3.0
+drop_v = 0.525
+reverse_v = 40
+note = "drops up to 0.525 V at 3 A"
+reference = "https://www.st.com/resource/en/datasheet/1n5821.pdf"
+
+# --- Transistors: name one as 'switch' on the load it turns on and off. ---
+
+[transistor.2n2222]
+description = "2N2222A / PN2222A NPN transistor, 600 mA 40 V"
+current_a = 0.6
+max_v = 40
+drop_v = 1.0
+max_dissipation_w = 0.625
+note = "saturation up to 1.0 V at 500 mA; no heatsink; the older type without the A is only 30 V"
+reference = "https://sites.ecse.rpi.edu/courses/F23/ENGR-2300/EIspecs/PN2222-D.pdf"
+
+[transistor.bc547]
+description = "BC547 NPN transistor, 100 mA 45 V"
+current_a = 0.1
+max_v = 45
+drop_v = 0.6
+max_dissipation_w = 0.625
+note = "saturation up to 0.6 V at 100 mA; no heatsink"
+reference = "https://www.onsemi.com/download/data-sheet/pdf/bc546-d.pdf"
+
+[transistor.tip120]
+description = "TIP120 Darlington transistor, 5 A 60 V"
+current_a = 5.0
+max_v = 60
+drop_v = 2.0
+max_dissipation_w = 2.0
+note = "loses up to 2 V at 3 A; 2 W without a heatsink"
+reference = "https://sy-dep-epc-lpc.web.cern.ch/components/datasheets/epc-lpc%20(converters)/TIP120%20TIP121%20TIP122%20TIP125%20TIP126%20TIP127-TO220%20BJT-On%20semi.pdf"
+
+[transistor.2n7000]
+description = "2N7000 small MOSFET, 200 mA 60 V"
+current_a = 0.2
+max_v = 60
+on_ohm = 6.0
+drive_v = 4.5
+max_dissipation_w = 0.35
+note = "up to 6 ohm at 4.5 V on the gate"
+reference = "https://www.onsemi.com/download/data-sheet/pdf/2n7000-d.pdf"
+
+[transistor.irlz44n]
+description = "IRLZ44N logic-level MOSFET, 47 A 55 V"
+current_a = 47.0
+max_v = 55
+on_ohm = 0.035
+drive_v = 4.0
+max_dissipation_w = 2.0
+note = "up to 35 milliohm at 4 V on the gate; about 2 W without a heatsink"
+reference = "https://www.infineon.com/assets/row/public/documents/24/49/infineon-irlz44npbf-datasheet-en.pdf"
+
+[transistor.irf540n]
+description = "IRF540N MOSFET, 33 A 100 V (not logic level)"
+current_a = 33.0
+max_v = 100
+on_ohm = 0.044
+drive_v = 10.0
+max_dissipation_w = 2.0
+note = "needs 10 V on the gate to reach 44 milliohm; about 2 W without a heatsink"
+reference = "https://coefs.charlotte.edu/rcox3/files/2012/04/irf540n3.pdf"

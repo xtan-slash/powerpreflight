@@ -15,6 +15,11 @@ GitHub Action.
 
 Offline app, website, optional AI helper, motor drivers and about 150 parts.
 
+## Added after 0.3
+
+Wire thickness and voltage drop, LEDs, resistors, diodes, transistors and
+capacitor ratings (PP010 to PP017).
+
 ## Next
 
 - Replace assumed running currents with measured or datasheet figures.
@@ -26,8 +31,8 @@ Offline app, website, optional AI helper, motor drivers and about 150 parts.
 
 ## 0.5: deeper checks
 
-- Fuse and wire gauge checks.
-- Voltage sag from battery and wiring resistance.
+- Fuse checks.
+- Voltage sag from battery internal resistance.
 - Named operating modes, so peak does not have to assume everything at once.
 
 ## Ideas

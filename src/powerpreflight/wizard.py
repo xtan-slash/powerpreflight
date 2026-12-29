@@ -112,6 +112,8 @@ class _Questions:
 def _value(value: object) -> str:
     if isinstance(value, str):
         return json.dumps(value, ensure_ascii=False)  # also a valid TOML string
+    if isinstance(value, bool):
+        return "true" if value else "false"
     if isinstance(value, float) and value.is_integer() and value < 1e12:
         value = int(value)
     return repr(value)
@@ -259,6 +261,10 @@ def _loads(q: _Questions, volts: dict[str, float]) -> list[dict]:
                 if load["peak_a"] >= load["typical_a"]:
                     break
                 q.say("  Peak cannot be lower than typical.")
+        if part != "custom" and "vf" in library.parts()["load"][part]:
+            load["resistor_ohm"] = q.number(
+                "  Series resistor for each one, in ohm (Enter if none)", optional=True
+            )
         load["quantity"] = q.number("  How many", 1, whole=True)
         q.say("  Connected to:")
         q.show(supplies)

@@ -132,6 +132,55 @@
     return el("label", { for: id }, el("span", {}, label), box);
   }
 
+  function tick(label, id, obj, key) {
+    const input = el("input", { id, type: "checkbox" });
+    input.checked = Boolean(obj[key]);
+    input.addEventListener("change", () => {
+      if (input.checked) obj[key] = true;
+      else delete obj[key];
+      changed();
+    });
+    return el("label", { for: id, class: "tick" }, input, el("span", {}, label));
+  }
+
+  // ---- Wires, diodes, capacitors and transistors ----
+
+  const WIRED = ["wire_awg", "wire_mm2", "wire_length_m", "diode", "capacitor_v"];
+  const AWG = [30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10].map((n) => [String(n), `AWG ${n}`]);
+  const library = (category) => Object.entries(lib[category] || {}).map(([k, p]) => [k, p.description]);
+
+  function choose(label, id, obj, key, options) {
+    const value = obj[key] === undefined ? "" : key === "wire_awg" ? String(obj[key]) : normalise(obj[key]);
+    return select(label, `${id}-${key}`, value, [["", "None"], ...options], (chosen) => {
+      if (chosen === "") delete obj[key];
+      else obj[key] = key === "wire_awg" ? Number(chosen) : chosen;
+      if (key === "switch" && chosen === "") delete obj.control_v;
+      structural();
+    });
+  }
+
+  // `supply` is true for the battery and regulators, false for a part that uses power.
+  function wiring(obj, id, supply) {
+    const fields = el("div", { class: "fields" },
+      choose("Wire thickness", id, obj, "wire_awg", AWG),
+      field("Or wire area (mm²)", `${id}-mm2`, obj, "wire_mm2"),
+      field("Wire length, one way (m)", `${id}-length`, obj, "wire_length_m"),
+      choose("Diode in series", id, obj, "diode", library("diode")));
+    if (supply) {
+      fields.append(field("Capacitor rated for (V)", `${id}-capacitor`, obj, "capacitor_v"));
+    } else {
+      fields.append(choose("Switched by", id, obj, "switch", library("transistor")));
+      if (obj.switch) {
+        fields.append(
+          field("Control pin (V)", `${id}-control`, obj, "control_v", { placeholder: 5 }),
+          tick("Has a flyback diode", `${id}-flyback`, obj, "flyback"));
+      }
+    }
+    const used = [...WIRED, "switch"].some((key) => obj[key] !== undefined);
+    return el("details", { open: used || null },
+      el("summary", {}, supply ? "Wires, diode and capacitor" : "Wires, diode and transistor"), fields);
+  }
+
   // Redraw the form, keeping the keyboard where it was.
   function redraw() {
     setTimeout(() => {
@@ -159,6 +208,7 @@
       if (old.bms_a) design.battery.bms_a = old.bms_a;
       if (!lib.cell[key].capacity_mah) design.battery.cell_capacity_mah = 2000;
     }
+    for (const setting of WIRED) if (old[setting] !== undefined) design.battery[setting] = old[setting];
     structural();
   }
 
@@ -200,7 +250,7 @@
         choices, chooseBattery),
       fields,
       el("p", { class: "hint", id: "pack" }, packText()),
-    );
+      wiring(battery, "b", true));
   }
 
   function packText() {
@@ -288,7 +338,8 @@
           el("strong", {}, found.description || `Your own ${type === "direct" ? "switch or wire" : type}`),
           el("button", { type: "button", class: "link", onclick: () => removeSupply(i), "aria-label": `Remove ${railName(rail)}` }, "Remove")),
         main,
-        type === "direct" ? null : el("details", { open: custom || null }, el("summary", {}, "Ratings"), details));
+        type === "direct" ? null : el("details", { open: custom || null }, el("summary", {}, "Ratings"), details),
+        wiring(rail, id, true));
     });
 
     const options = (category) => Object.entries(lib[category] || {}).map(([k, p]) => [`part:${k}`, p.description]);
@@ -330,6 +381,11 @@
     structural();
   }
 
+  function addResistor() {
+    design.loads.push({ name: unique("resistor"), kind: "other", rail: defaultSupply("other"), quantity: 1, resistor_ohm: 1000 });
+    structural();
+  }
+
   function matches() {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     return Object.entries(lib.load).filter(([key, part]) => {
@@ -345,7 +401,7 @@
       el("li", {},
         el("button", { type: "button", id: `add-${key}`, onclick: () => addPart(key) },
           el("span", {}, part.description),
-          el("small", {}, `${part.typical_a} A, up to ${part.peak_a} A`))));
+          el("small", {}, part.vf ? `${part.vf} V forward, up to ${part.max_a * 1000} mA` : `${part.typical_a} A, up to ${part.peak_a} A`))));
     if (!rows.length) rows.push(el("li", { class: "hint" }, "No part matches. Use “Add your own part” below."));
     if (found.length > 60) rows.push(el("li", { class: "hint" }, `${found.length - 60} more: type to narrow the list.`));
     $("picker").replaceChildren(...rows);
@@ -366,11 +422,21 @@
       const id = `l${i}`;
       const details = el("div", { class: "fields" });
       const extra = (label, key) => details.append(field(label, `${id}-${key}`, load, key, { placeholder: found[key] }));
-      extra("Normal current (A)", "typical_a");
-      extra("Peak or stall current (A)", "peak_a");
-      extra("Resting current (A)", "idle_a");
-      extra("Lowest voltage (V)", "min_voltage");
-      extra("Highest voltage (V)", "max_voltage");
+      const led = load.vf !== undefined || found.vf !== undefined;
+      const resistive = led || load.resistor_ohm !== undefined;
+      if (resistive) {
+        details.append(field("Resistor rating (W)", `${id}-watts`, load, "resistor_w", { placeholder: 0.25 }));
+        if (led) {
+          extra("LED forward voltage (V)", "vf");
+          extra("LED max current (A)", "max_a");
+        }
+      } else {
+        extra("Normal current (A)", "typical_a");
+        extra("Peak or stall current (A)", "peak_a");
+        extra("Resting current (A)", "idle_a");
+        extra("Lowest voltage (V)", "min_voltage");
+        extra("Highest voltage (V)", "max_voltage");
+      }
       if (!load.part) {
         details.prepend(
           field("Name", `${id}-name`, load, "name", { text: true }),
@@ -386,8 +452,11 @@
           field("How many", `${id}-qty`, load, "quantity", { placeholder: 1 }),
           select("Powered from", `${id}-rail`, load.rail || "battery", sources(),
             (value) => { load.rail = value; structural(); }),
-          field("Busy % of the time", `${id}-duty`, load, "duty", { scale: 100, placeholder: 100 })),
-        el("details", { open: !load.part || null }, el("summary", {}, "Current and voltage"), details));
+          field("Busy % of the time", `${id}-duty`, load, "duty", { scale: 100, placeholder: 100 }),
+          resistive ? field(led ? "Series resistor (ohm)" : "Resistance (ohm)", `${id}-ohm`, load, "resistor_ohm") : null),
+        el("details", { open: (!load.part && !resistive) || null },
+          el("summary", {}, resistive ? "Resistor and LED figures" : "Current and voltage"), details),
+        wiring(load, id, false));
     });
 
     const box = el("input", { id: "search", type: "search", placeholder: "Search parts, for example servo or ESP32", value: search, "aria-label": "Search parts" });
@@ -400,7 +469,8 @@
       box,
       el("div", { id: "chips", class: "chips" }),
       el("ul", { id: "picker", class: "picker" }),
-      el("button", { type: "button", id: "own", onclick: addOwn }, "Add your own part"));
+      el("button", { type: "button", id: "own", onclick: addOwn }, "Add your own part"),
+      el("button", { type: "button", id: "resistor", onclick: addResistor }, "Add a resistor"));
     renderChips();
     renderPicker();
   }
@@ -480,7 +550,11 @@
     };
     note("cell", design.battery.cell);
     for (const rail of design.rails) { note("regulator", rail.part); note("driver", rail.part); }
-    for (const load of design.loads) note("load", load.part);
+    for (const load of design.loads) {
+      note("load", load.part);
+      note("transistor", load.switch);
+    }
+    for (const item of [design.battery, ...design.rails, ...design.loads]) note("diode", item.diode);
     return [...used].map(([name, part]) =>
       el("li", {}, el("strong", {}, name), `: ${part.note} `,
         /^https?:\/\//.test(part.reference || "")
