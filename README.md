@@ -24,6 +24,9 @@ and `powerpreflight` does the sums and points at the weak spots.
 - Parts fed too little or too much voltage
 - Linear regulators running hot
 - Controllers sharing a supply with motors or servos
+- Wires too thin or too long for the current they carry
+- LEDs without a suitable resistor, and resistors that run too hot
+- Diodes, transistors and capacitors used beyond their ratings
 - Estimated battery runtime
 
 Name your parts and how they are wired, and it looks up the figures.
