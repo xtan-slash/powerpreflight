@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: a "Send feedback" button in the app and on the website. It writes a
+  GitHub issue with your design attached, or copies the report.
 - Added: wire thickness (`wire_awg` or `wire_mm2`) and voltage drop checks
   (PP010, PP011).
 - Added: LEDs and resistors, whose current is worked out from the resistor
