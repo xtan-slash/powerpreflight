@@ -106,6 +106,13 @@ summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
 #chat textarea { width: 100%; resize: vertical; }
 #chat .check { flex-direction: row; justify-content: flex-start; align-items: center; gap: 6px; }
 #chat .check input { width: auto; }
+dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 16px; background: var(--panel); color: var(--ink); border: 2px solid var(--ink); border-radius: 4px; }
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+dialog label { margin: 10px 0; }
+dialog textarea { width: 100%; resize: vertical; }
+dialog .row { flex-wrap: wrap; justify-content: flex-end; }
+a.button { display: inline-block; padding: 7px 10px; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
+a.button[aria-disabled="true"] { opacity: .5; }
 @media (max-width: 860px) {
   main { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 70px; }
   #result { position: static; max-height: none; }

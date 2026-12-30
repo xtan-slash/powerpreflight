@@ -318,7 +318,9 @@ Measure your real build, and follow safe battery handling.
 
 ## Contributing
 
-Reports of wrong or confusing results are especially useful. See
+Reports of wrong or confusing results are especially useful. The app and the
+website have a **Send feedback** button that fills in a GitHub issue for you,
+with your design attached if you like. See
 [CONTRIBUTING.md](CONTRIBUTING.md) and the [roadmap](ROADMAP.md).
 
 ## License

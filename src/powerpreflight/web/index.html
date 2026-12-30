@@ -21,6 +21,7 @@
     <button type="button" id="save">Save file</button>
     <button type="button" id="report">Save report</button>
     <button type="button" id="reset">Start over</button>
+    <button type="button" id="feedback-open">Send feedback</button>
     <button type="button" id="ask" class="primary">Ask the AI helper</button>
   </div>
 </header>
@@ -35,9 +36,31 @@
 </main>
 <a id="jump" href="#result" hidden></a>
 <aside id="chat" aria-label="AI helper" hidden></aside>
+<dialog id="feedback" aria-labelledby="h-feedback">
+  <h2 id="h-feedback">Tell us what went wrong</h2>
+  <label>What is it about?
+    <select id="fb-kind">
+      <option>Wrong or confusing result</option>
+      <option>Something broke</option>
+      <option>Missing part or wrong figures</option>
+      <option>Idea or suggestion</option>
+    </select>
+  </label>
+  <label>What happened?<textarea id="fb-what" rows="4"></textarea></label>
+  <label>What did you expect? (optional)<textarea id="fb-expected" rows="2"></textarea></label>
+  <label class="tick"><input type="checkbox" id="fb-design" checked> Attach the design I have open</label>
+  <p class="hint">Reports on GitHub are public, so leave out anything private. Nothing is sent until you submit it there, which needs a free GitHub account. No account? Copy the report and send it to whoever shared this tool with you.</p>
+  <p id="fb-note" class="hint" role="status"></p>
+  <div class="row">
+    <button type="button" id="fb-close">Close</button>
+    <button type="button" id="fb-copy">Copy report</button>
+    <a id="fb-send" class="button primary" target="_blank" rel="noreferrer noopener">Open on GitHub</a>
+  </div>
+</dialog>
 <script src="config.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 <script src="chat.js"></script>
+<script src="feedback.js"></script>
 </body>
 </html>

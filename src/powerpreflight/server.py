@@ -17,6 +17,7 @@ FILES = {
     "/app.js": ("app.js", "text/javascript"),
     "/engine.js": ("engine.js", "text/javascript"),
     "/chat.js": ("chat.js", "text/javascript"),
+    "/feedback.js": ("feedback.js", "text/javascript"),
 }
 LIMIT = 1_000_000  # bytes; far more than any robot description
 
