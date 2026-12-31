@@ -112,6 +112,7 @@ dialog label { margin: 10px 0; }
 dialog textarea { width: 100%; resize: vertical; }
 dialog .row { flex-wrap: wrap; justify-content: flex-end; }
 a.button { display: inline-block; padding: 7px 10px; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
+a.button:not(.primary) { background: var(--field); color: var(--ink); border-color: var(--line); font-weight: 400; }
 a.button[aria-disabled="true"] { opacity: .5; }
 @media (max-width: 860px) {
   main { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 70px; }

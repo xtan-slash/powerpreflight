@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: a Google Form link in the feedback box, for people without a GitHub
+  account.
 - Added: a "Send feedback" button in the app and on the website. It writes a
   GitHub issue with your design attached, or copies the report.
 - Added: wire thickness (`wire_awg` or `wire_mm2`) and voltage drop checks
