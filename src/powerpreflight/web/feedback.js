@@ -89,6 +89,13 @@
   for (const id of ["fb-kind", "fb-what", "fb-expected", "fb-design"]) {
     $(id).addEventListener("input", update);
   }
+  // The form opens by itself (a plain link); copying is a convenience on top.
+  $("fb-form").addEventListener("click", () => {
+    if (!$("fb-what").value.trim()) return;
+    navigator.clipboard.writeText(report($("fb-design").checked))
+      .then(() => { $("fb-note").textContent = "Report copied: paste it into the form."; })
+      .catch(() => { $("fb-note").textContent = "Could not copy. Type it into the form instead."; });
+  });
   $("fb-copy").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(report($("fb-design").checked));
