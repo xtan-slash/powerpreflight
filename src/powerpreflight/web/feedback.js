@@ -32,6 +32,7 @@
       if (shown()) parts.push(`**What the checker showed**\n${shown()}`);
       if (toml) parts.push(`**Design file**\n\`\`\`toml\n${toml.trim()}\n\`\`\``);
     }
+    if (withDesign && window.PPDrone) parts.push(window.PPDrone.summary());
     const where = window.PPEngine.mode === "web" ? "website" : "offline app";
     const message = [$("status").hidden ? "" : $("status").textContent, lastError].filter(Boolean).join(" / ");
     parts.push(`**Where**\nPowerPreflight ${version || "(version unknown)"}, ${where}\n${navigator.userAgent}`

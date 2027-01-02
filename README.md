@@ -316,6 +316,13 @@ This is an estimate, not a proof that a build is safe.
 
 Measure your real build, and follow safe battery handling.
 
+## Drones
+
+The app and website have a **Drones** section with two pages: a quadcopter
+checker and a parts guide. The checker works from your motor maker's thrust
+table and reports thrust to weight, ESC, battery and plug limits and hover
+time. Its figures are bench figures, so treat the results as estimates.
+
 ## Contributing
 
 Reports of wrong or confusing results are especially useful. The app and the

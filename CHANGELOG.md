@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: a quadcopter checker (thrust to weight, ESC, battery, plug, hover
+  time) and a drone parts guide, as two new pages in the app and website.
 - Added: a Google Form link in the feedback box, for people without a GitHub
   account.
 - Added: a "Send feedback" button in the app and on the website. It writes a

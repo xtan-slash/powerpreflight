@@ -7,7 +7,7 @@ import re
 import tomllib
 from dataclasses import asdict
 
-from . import __version__, library
+from . import __version__, drone, library
 from .analyze import analyze, resolve
 from .cli import format_markdown
 from .config import ConfigError, parse
@@ -50,6 +50,10 @@ def handle(action: str, payload: dict) -> dict:
     try:
         if action == "library":
             result = {"parts": library.parts(), "version": __version__}
+        elif action == "drone_parts":
+            result = drone.parts()
+        elif action == "drone":
+            result = drone.check(payload)
         elif action == "check":
             result = _check(payload)
         elif action == "save":

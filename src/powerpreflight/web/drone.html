@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>PowerPreflight: check your quadcopter</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9 0 2 9h5l-1 7 8-10H8z' fill='%23a56300'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>PowerPreflight Drone</h1>
+    <p>Check your quadcopter's thrust and power before you fly it.</p>
+  </div>
+  <nav class="tools" aria-label="Pages">
+    <a class="button" href="index.html">Robot checker</a>
+    <a class="button primary" href="drone.html" aria-current="page">Drone checker</a>
+    <a class="button" href="drone-parts.html">Drone parts</a>
+    <button type="button" id="feedback-open">Send feedback</button>
+  </nav>
+</header>
+<p id="status" role="status" hidden></p>
+<main>
+  <form id="drone">
+    <section aria-labelledby="h-craft">
+      <h2 id="h-craft">Your quadcopter</h2>
+      <label>Start from an example<select id="example"><option value="">Choose an example</option></select></label>
+      <div class="fields">
+        <label>All-up weight with battery (g)<input id="auw_g" type="number" min="20" step="any"></label>
+        <label>Other electronics (A)<input id="other_a" type="number" min="0" step="any" placeholder="0"></label>
+        <label>ESC rating per motor (A)<input id="esc_a" type="number" min="1" step="any"></label>
+      </div>
+      <h3>Battery</h3>
+      <div class="fields">
+        <label>Cells (S)<input id="cells" type="number" min="1" max="12" step="1"></label>
+        <label>Capacity (mAh)<input id="capacity_mah" type="number" min="50" step="any"></label>
+        <label>C rating (continuous)<input id="c_rating" type="number" min="1" step="any"></label>
+        <label>Battery plug<select id="connector"><option value="">Do not check</option></select></label>
+      </div>
+      <h3>Motors and propellers</h3>
+      <label>Motor<select id="motor"><option value="custom">My own motor (type its test table)</option></select></label>
+      <p class="hint" id="motor-note"></p>
+      <div id="custom">
+        <label>Test table, one row per line: thrust per motor (g), current (A)
+          <textarea id="table" rows="6" placeholder="200 1.4&#10;450 3.6&#10;900 9.2&#10;1300 16"></textarea></label>
+        <div class="fields">
+          <label>Cells used in that test (S)<input id="table_cells" type="number" min="1" max="12" step="1"></label>
+          <label>Motor maximum current (A)<input id="motor_max_a" type="number" min="0.1" step="any"></label>
+        </div>
+        <p class="hint">Copy the table from your motor maker's data sheet, for the propeller you use.</p>
+      </div>
+    </section>
+  </form>
+  <div id="result" aria-live="polite"></div>
+</main>
+<dialog id="feedback" aria-labelledby="h-feedback">
+  <h2 id="h-feedback">Tell us what went wrong</h2>
+  <label>What is it about?
+    <select id="fb-kind">
+      <option>Wrong or confusing result</option>
+      <option>Something broke</option>
+      <option>Missing part or wrong figures</option>
+      <option>Idea or suggestion</option>
+    </select>
+  </label>
+  <label>What happened?<textarea id="fb-what" rows="4"></textarea></label>
+  <label>What did you expect? (optional)<textarea id="fb-expected" rows="2"></textarea></label>
+  <label class="tick"><input type="checkbox" id="fb-design" checked> Attach the drone I have entered</label>
+  <p class="hint">Reports on GitHub are public, so leave out anything private. Nothing is sent until you submit it there, which needs a free GitHub account. No account? Use the Google Form instead: what you wrote here is copied, ready to paste into it.</p>
+  <p id="fb-note" class="hint" role="status"></p>
+  <div class="row">
+    <button type="button" id="fb-close">Close</button>
+    <button type="button" id="fb-copy">Copy report</button>
+    <a id="fb-form" class="button" href="https://docs.google.com/forms/d/e/1FAIpQLSfiSI8t3IaxIH06nSh84ne7YmvmrNxqY3iNdFnmHcLh-b_teQ/viewform" target="_blank" rel="noreferrer noopener">Google Form</a>
+    <a id="fb-send" class="button primary" target="_blank" rel="noreferrer noopener">Open on GitHub</a>
+  </div>
+</dialog>
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="drone.js"></script>
+<script src="feedback.js"></script>
+</body>
+</html>

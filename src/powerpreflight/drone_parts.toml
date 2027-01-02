@@ -1,0 +1,89 @@
+# Quadcopter motors with a published bench test: each row of "table" is
+# [thrust per motor in grams, current in amps], at "volts", with "prop".
+# Figures are copied from the page in "source". Do not add a motor without one.
+
+[motors.tmotor-air2213-1000]
+name = "T-Motor AIR2213 KV1000"
+prop = "MF9545"
+cells = 4
+max_cells = 4
+volts = 16
+peak_a = 15
+weight_g = 52
+source_kind = "maker's table"
+source = "https://uav-en.tmotor.com/2023/Air-Gear_0328/858.html"
+table = [[179, 1.01], [238, 1.41], [301, 1.91], [357, 2.46], [431, 3.16], [517, 4.05], [604, 5.04], [691, 6.13], [778, 7.30], [857, 8.46], [940, 9.76], [1020, 11.13], [1099, 12.58], [1180, 14.13], [1233, 15.17]]
+
+[motors.tmotor-air2216-920]
+name = "T-Motor AIR2216II KV920"
+prop = "T1045"
+cells = 4
+max_cells = 4
+volts = 16
+peak_a = 17
+weight_g = 64
+source_kind = "maker's table"
+source = "https://www.ligpower.com/goods-1220-Air_Gear_450.html"
+table = [[210, 1.44], [259, 1.87], [309, 2.29], [373, 2.86], [447, 3.60], [536, 4.53], [628, 5.61], [729, 6.78], [814, 7.92], [906, 9.20], [993, 10.59], [1087, 12.11], [1191, 13.81], [1289, 15.68], [1332, 16.37]]
+
+[motors.emax-eco3-2207-1900]
+name = "Emax ECO III 2207 1900KV"
+prop = "Emax AVAN5026, 3 blade"
+cells = 6
+max_cells = 6
+volts = 25.2
+peak_a = 50
+source_kind = "shop listing"
+source = "https://rcdrone.top/products/eamx-ecoiii-series-2207-3-6s-1700kv-1900kv-2400kv-brushless-motor-drone-motor-accessories"
+table = [[250, 2.45], [430, 4.82], [620, 8.13], [850, 12.2], [1090, 18.1], [1300, 24.2], [1500, 30.7], [1800, 40.6]]
+
+[motors.emax-eco3-2207-2400]
+name = "Emax ECO III 2207 2400KV"
+prop = "Emax AVAN5026, 3 blade"
+cells = 4
+max_cells = 4
+volts = 16.8
+peak_a = 45
+source_kind = "shop listing"
+source = "https://rcdrone.top/products/eamx-ecoiii-series-2207-3-6s-1700kv-1900kv-2400kv-brushless-motor-drone-motor-accessories"
+table = [[180, 2.31], [300, 4.47], [440, 7.3], [600, 11.1], [760, 15.8], [930, 21.5], [1100, 28.1], [1300, 35.8]]
+
+[connectors.xt30]
+name = "XT30"
+rated_a = 15
+momentary_a = 30
+source = "https://www.unmannedtechshop.co.uk/de/blogs/knowledge-base/fpv-drone-battery-connector-guide-xt30-xt60-xt90-ratings"
+
+[connectors.xt60]
+name = "XT60"
+rated_a = 30
+momentary_a = 60
+source = "https://www.unmannedtechshop.co.uk/de/blogs/knowledge-base/fpv-drone-battery-connector-guide-xt30-xt60-xt90-ratings"
+
+[connectors.xt90]
+name = "XT90H"
+rated_a = 45
+momentary_a = 90
+source = "https://www.unmannedtechshop.co.uk/de/blogs/knowledge-base/fpv-drone-battery-connector-guide-xt30-xt60-xt90-ratings"
+
+[examples.camera]
+label = "450 mm camera quad (4S)"
+auw_g = 1500
+motor = "tmotor-air2216-920"
+cells = 4
+capacity_mah = 5200
+c_rating = 30
+esc_a = 30
+connector = "xt60"
+other_a = 0.5
+
+[examples.freestyle]
+label = "5-inch freestyle with a small ESC (4S)"
+auw_g = 650
+motor = "emax-eco3-2207-2400"
+cells = 4
+capacity_mah = 1300
+c_rating = 75
+esc_a = 35
+connector = "xt60"
+other_a = 0.8

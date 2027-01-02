@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>PowerPreflight: quadcopter parts and how to pick them</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9 0 2 9h5l-1 7 8-10H8z' fill='%23a56300'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>PowerPreflight Drone</h1>
+    <p>What goes into a quadcopter, and how to choose it.</p>
+  </div>
+  <nav class="tools" aria-label="Pages">
+    <a class="button" href="index.html">Robot checker</a>
+    <a class="button" href="drone.html">Drone checker</a>
+    <a class="button primary" href="drone-parts.html" aria-current="page">Drone parts</a>
+  </nav>
+</header>
+<div class="guide">
+  <section>
+    <h2>What a quadcopter needs</h2>
+    <div class="scroll"><table>
+      <tr><th>Part</th><th>What it does</th><th>Look for</th></tr>
+      <tr><td>Frame</td><td>Holds everything</td><td>The propeller size it fits, and its weight</td></tr>
+      <tr><td>4 motors</td><td>Turn the propellers</td><td>A published thrust table, KV and cell rating</td></tr>
+      <tr><td>4 propellers</td><td>Make the thrust</td><td>Two clockwise and two anticlockwise, the size in the thrust table</td></tr>
+      <tr><td>ESCs (4, or one 4-in-1)</td><td>Drive the motors</td><td>Current rating and cell range</td></tr>
+      <tr><td>Flight controller</td><td>Keeps it level</td><td>Support in the firmware you will use</td></tr>
+      <tr><td>Radio and receiver</td><td>Your control link</td><td>A receiver that matches your transmitter</td></tr>
+      <tr><td>Battery</td><td>Powers all of it</td><td>Cells (S), capacity (mAh), C rating and plug</td></tr>
+      <tr><td>Camera, video link, GPS</td><td>Optional extras</td><td>The weight and current they add</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Choose in this order</h2>
+    <ol>
+      <li><strong>Estimate the all-up weight</strong>: everything that flies, including the battery.</li>
+      <li><strong>Pick motors and propellers</strong> whose total thrust is at least twice that weight. Two to one is a common <a href="https://www.unmannedtechshop.co.uk/de/blogs/knowledge-base/fpv-drone-thrust-to-weight-ratio-how-to-calculate-twr" target="_blank" rel="noreferrer noopener">minimum rule of thumb</a>, and racing builds use much more.</li>
+      <li><strong>Pick the ESC</strong> with spare room over the motor's full-throttle current. T-Motor <a href="https://uav-en.tmotor.com/blog/multirotor-uav-propulsion-system-guide.html" target="_blank" rel="noreferrer noopener">suggests 20 to 30%</a>.</li>
+      <li><strong>Pick the battery.</strong> C rating times capacity in amp hours gives the amps it is rated to supply, which should cover all four motors at full throttle.</li>
+      <li><strong>Match the cells.</strong> A thrust table only holds for the voltage it was measured at.</li>
+      <li><strong>Check the plug and wires</strong> against the current, then weigh the finished drone and check again.</li>
+    </ol>
+    <p><a class="button primary" href="drone.html">Check your choice</a></p>
+  </section>
+
+  <section>
+    <h2>Motors the checker knows</h2>
+    <div class="scroll"><table>
+      <tr><th>Motor and propeller</th><th>Test voltage</th><th>Full thrust each</th><th>Full current</th><th>Figures from</th></tr>
+      <tr><td>T-Motor AIR2213 KV1000, MF9545</td><td>16 V</td><td>1233 g</td><td>15.17 A</td><td><a href="https://uav-en.tmotor.com/2023/Air-Gear_0328/858.html" target="_blank" rel="noreferrer noopener">maker's table</a></td></tr>
+      <tr><td>T-Motor AIR2216II KV920, T1045</td><td>16 V</td><td>1332 g</td><td>16.37 A</td><td><a href="https://www.ligpower.com/goods-1220-Air_Gear_450.html" target="_blank" rel="noreferrer noopener">maker's table</a></td></tr>
+      <tr><td>Emax ECO III 2207 1900KV, AVAN5026</td><td>25.2 V</td><td>1800 g</td><td>40.6 A</td><td><a href="https://rcdrone.top/products/eamx-ecoiii-series-2207-3-6s-1700kv-1900kv-2400kv-brushless-motor-drone-motor-accessories" target="_blank" rel="noreferrer noopener">shop listing</a></td></tr>
+      <tr><td>Emax ECO III 2207 2400KV, AVAN5026</td><td>16.8 V</td><td>1300 g</td><td>35.8 A</td><td><a href="https://rcdrone.top/products/eamx-ecoiii-series-2207-3-6s-1700kv-1900kv-2400kv-brushless-motor-drone-motor-accessories" target="_blank" rel="noreferrer noopener">shop listing</a></td></tr>
+    </table></div>
+    <p class="hint">For any other motor, type its test table into the checker. Cheap motors are often listed with figures that disagree between shops, so measure them if you can.</p>
+  </section>
+
+  <section>
+    <h2>Battery plugs</h2>
+    <div class="scroll"><table>
+      <tr><th>Plug</th><th>Rated</th><th>Momentary</th></tr>
+      <tr><td>XT30</td><td>15 A</td><td>30 A</td></tr>
+      <tr><td>XT60</td><td>30 A</td><td>60 A</td></tr>
+      <tr><td>XT90H</td><td>45 A</td><td>90 A</td></tr>
+    </table></div>
+    <p class="hint">Classic Amass data sheet ratings, as listed in <a href="https://www.unmannedtechshop.co.uk/de/blogs/knowledge-base/fpv-drone-battery-connector-guide-xt30-xt60-xt90-ratings" target="_blank" rel="noreferrer noopener">Unmanned Tech's connector guide</a>. The number in a plug's name is not its rating.</p>
+  </section>
+
+  <section>
+    <h2>Before you power it</h2>
+    <ul>
+      <li>Take the propellers off for every bench test.</li>
+      <li>Charge LiPo batteries with a balance charger, and never leave them unattended.</li>
+      <li>Do not use a puffed or damaged battery.</li>
+      <li>Check the drone rules where you live before flying. In India these are the Drone Rules, run by the DGCA.</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>
