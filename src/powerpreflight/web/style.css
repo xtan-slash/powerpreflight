@@ -115,6 +115,9 @@ a.button { display: inline-block; padding: 7px 10px; border: 1px solid var(--acc
 a.button:not(.primary) { background: var(--field); color: var(--ink); border-color: var(--line); font-weight: 400; }
 a.button[aria-disabled="true"] { opacity: .5; }
 form#drone { min-width: 0; }
+details { margin: 10px 0; }
+summary { cursor: pointer; }
+details .fields { margin-top: 10px; }
 .numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
 .numbers div { border-top: 1px solid var(--line); padding-top: 6px; }
 .numbers dt { color: var(--muted); font-size: .85rem; }

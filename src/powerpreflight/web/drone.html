@@ -32,6 +32,20 @@
         <label>Other electronics (A)<input id="other_a" type="number" min="0" step="any" placeholder="0"></label>
         <label>ESC rating per motor (A)<input id="esc_a" type="number" min="1" step="any"></label>
       </div>
+      <details id="weigh">
+        <summary>Don't know the weight? Add up the parts</summary>
+        <div class="fields">
+          <label>Frame (g)<input id="w_frame" type="number" min="0" step="any"></label>
+          <label>One motor (g)<input id="w_motor" type="number" min="0" step="any"></label>
+          <label>One propeller (g)<input id="w_prop" type="number" min="0" step="any"></label>
+          <label>All ESCs (g)<input id="w_esc" type="number" min="0" step="any"></label>
+          <label>Flight controller and receiver (g)<input id="w_fc" type="number" min="0" step="any"></label>
+          <label>Battery (g)<input id="w_batt" type="number" min="0" step="any"></label>
+          <label>Camera and video link (g)<input id="w_cam" type="number" min="0" step="any"></label>
+          <label>GPS, wires and other (g)<input id="w_other" type="number" min="0" step="any"></label>
+        </div>
+        <p class="hint" id="weigh-note" role="status"></p>
+      </details>
       <h3>Battery</h3>
       <div class="fields">
         <label>Cells (S)<input id="cells" type="number" min="1" max="12" step="1"></label>

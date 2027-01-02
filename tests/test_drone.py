@@ -1,4 +1,5 @@
 import unittest
+from importlib import resources
 
 from powerpreflight import api, drone
 
@@ -59,6 +60,12 @@ class DroneTest(unittest.TestCase):
             answer = api.handle("drone", example(**changes))
             self.assertFalse(answer["ok"], changes)
             self.assertNotIn("could not do that", answer["error"])
+
+    def test_parts_page_lists_every_motor(self):
+        page = resources.files("powerpreflight").joinpath("web/drone-parts.html").read_text("utf-8")
+        for motor in drone.parts()["motors"].values():
+            self.assertIn(f'<td>{motor["name"]}, {motor["prop"]}</td>', page)
+            self.assertIn(motor["source"], page)
 
     def test_parts_are_sound(self):
         answer = api.handle("drone_parts", {})

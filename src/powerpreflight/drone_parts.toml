@@ -2,8 +2,85 @@
 # [thrust per motor in grams, current in amps], at "volts", with "prop".
 # Figures are copied from the page in "source". Do not add a motor without one.
 
+[motors.tmotor-f1404-3800]
+name = "T-Motor F1404 KV3800"
+inch = 3
+prop = "Gemfan 3016"
+cells = 4
+max_cells = 4
+volts = 16
+peak_a = 19
+weight_g = 9.34
+source_kind = "maker's table"
+source = "https://store.tmotor.com/goods-1121-F1404.html"
+table = [[158.01, 4.28], [184.56, 5.37], [206.52, 6.54], [229.16, 7.73], [245.54, 8.91], [263.84, 10.14], [275.66, 11.20], [290.17, 12.31], [304.36, 13.49], [315.45, 14.74], [324.52, 16.19]]
+
+[motors.tmotor-f1404-2900]
+name = "T-Motor F1404 KV2900"
+inch = 4
+prop = "Gemfan 4023, 3 blade"
+cells = 4
+max_cells = 6
+volts = 16.7
+peak_a = 10.45
+weight_g = 9.34
+source_kind = "maker's table"
+source = "https://store.tmotor.com/goods-1121-F1404.html"
+table = [[170.51, 2.57], [194.68, 3.16], [217.53, 3.81], [239.54, 4.49], [260.85, 5.19], [282.41, 5.93], [304.33, 6.71], [321.46, 7.50], [337.24, 8.30], [350.34, 9.13], [361.95, 9.90]]
+
+[motors.tmotor-f2203-2850]
+name = "T-Motor F2203.5 KV2850"
+inch = 5
+prop = "Gemfan 5125"
+cells = 4
+max_cells = 6
+volts = 16
+peak_a = 31.4
+weight_g = 19.7
+source_kind = "maker's table"
+source = "https://store.tmotor.com/goods.php?id=1119"
+table = [[339.34, 5.43], [376.59, 6.35], [454.93, 8.46], [520.95, 10.57], [567.57, 11.81], [617.86, 13.08], [682.20, 15.18], [736.46, 17.45], [784.24, 19.84], [828.71, 22.56], [980.30, 27.47]]
+
+[motors.tmotor-f2203-1500]
+name = "T-Motor F2203.5 KV1500"
+inch = 5
+prop = "Gemfan 5125"
+cells = 6
+max_cells = 6
+volts = 24
+peak_a = 19.5
+weight_g = 19.7
+source_kind = "maker's table"
+source = "https://store.tmotor.com/goods.php?id=1119"
+table = [[285.63, 2.89], [341.42, 3.88], [401.55, 4.95], [466.65, 6.15], [524.20, 7.22], [597.86, 8.89], [660.72, 10.38], [714.63, 11.93], [763.46, 13.59], [801.92, 15.51], [949.91, 19.48]]
+
+[motors.emax-eco3-2207-2400]
+name = "Emax ECO III 2207 2400KV"
+inch = 5
+prop = "Emax AVAN5026, 3 blade"
+cells = 4
+max_cells = 4
+volts = 16.8
+peak_a = 45
+source_kind = "shop listing"
+source = "https://rcdrone.top/products/eamx-ecoiii-series-2207-3-6s-1700kv-1900kv-2400kv-brushless-motor-drone-motor-accessories"
+table = [[180, 2.31], [300, 4.47], [440, 7.3], [600, 11.1], [760, 15.8], [930, 21.5], [1100, 28.1], [1300, 35.8]]
+
+[motors.emax-eco3-2207-1900]
+name = "Emax ECO III 2207 1900KV"
+inch = 5
+prop = "Emax AVAN5026, 3 blade"
+cells = 6
+max_cells = 6
+volts = 25.2
+peak_a = 50
+source_kind = "shop listing"
+source = "https://rcdrone.top/products/eamx-ecoiii-series-2207-3-6s-1700kv-1900kv-2400kv-brushless-motor-drone-motor-accessories"
+table = [[250, 2.45], [430, 4.82], [620, 8.13], [850, 12.2], [1090, 18.1], [1300, 24.2], [1500, 30.7], [1800, 40.6]]
+
 [motors.tmotor-air2213-1000]
 name = "T-Motor AIR2213 KV1000"
+inch = 9.5
 prop = "MF9545"
 cells = 4
 max_cells = 4
@@ -16,6 +93,7 @@ table = [[179, 1.01], [238, 1.41], [301, 1.91], [357, 2.46], [431, 3.16], [517, 
 
 [motors.tmotor-air2216-920]
 name = "T-Motor AIR2216II KV920"
+inch = 10
 prop = "T1045"
 cells = 4
 max_cells = 4
@@ -26,27 +104,18 @@ source_kind = "maker's table"
 source = "https://www.ligpower.com/goods-1220-Air_Gear_450.html"
 table = [[210, 1.44], [259, 1.87], [309, 2.29], [373, 2.86], [447, 3.60], [536, 4.53], [628, 5.61], [729, 6.78], [814, 7.92], [906, 9.20], [993, 10.59], [1087, 12.11], [1191, 13.81], [1289, 15.68], [1332, 16.37]]
 
-[motors.emax-eco3-2207-1900]
-name = "Emax ECO III 2207 1900KV"
-prop = "Emax AVAN5026, 3 blade"
+[motors.tmotor-mn4110-340]
+name = "T-Motor MN4110 KV340"
+inch = 16
+prop = "T-Motor T16x8"
 cells = 6
 max_cells = 6
-volts = 25.2
-peak_a = 50
-source_kind = "shop listing"
-source = "https://rcdrone.top/products/eamx-ecoiii-series-2207-3-6s-1700kv-1900kv-2400kv-brushless-motor-drone-motor-accessories"
-table = [[250, 2.45], [430, 4.82], [620, 8.13], [850, 12.2], [1090, 18.1], [1300, 24.2], [1500, 30.7], [1800, 40.6]]
-
-[motors.emax-eco3-2207-2400]
-name = "Emax ECO III 2207 2400KV"
-prop = "Emax AVAN5026, 3 blade"
-cells = 4
-max_cells = 4
-volts = 16.8
-peak_a = 45
-source_kind = "shop listing"
-source = "https://rcdrone.top/products/eamx-ecoiii-series-2207-3-6s-1700kv-1900kv-2400kv-brushless-motor-drone-motor-accessories"
-table = [[180, 2.31], [300, 4.47], [440, 7.3], [600, 11.1], [760, 15.8], [930, 21.5], [1100, 28.1], [1300, 35.8]]
+volts = 24
+peak_a = 30
+weight_g = 152
+source_kind = "maker's table"
+source = "https://store.tmotor.com/goods.php?id=1203"
+table = [[827, 3.18], [879, 3.49], [944, 3.85], [1011, 4.25], [1084, 4.72], [1124, 4.98], [1192, 5.45], [1267, 5.94], [1342, 6.46], [1412, 6.95], [1491, 7.58], [1553, 8.02], [1635, 8.71], [1703, 9.30], [1795, 10.06], [1859, 10.66], [1934, 11.37], [2024, 12.16], [2102, 12.92], [2180, 13.71], [2255, 14.49], [2671, 19.15], [3161, 25.73]]
 
 [connectors.xt30]
 name = "XT30"
@@ -87,3 +156,25 @@ c_rating = 75
 esc_a = 35
 connector = "xt60"
 other_a = 0.8
+
+[examples.small]
+label = "3-inch light quad (4S)"
+auw_g = 250
+motor = "tmotor-f1404-3800"
+cells = 4
+capacity_mah = 850
+c_rating = 100
+esc_a = 25
+connector = "xt30"
+other_a = 0.4
+
+[examples.large]
+label = "Large 16-inch quad (6S)"
+auw_g = 4500
+motor = "tmotor-mn4110-340"
+cells = 6
+capacity_mah = 10000
+c_rating = 25
+esc_a = 40
+connector = "xt90"
+other_a = 1

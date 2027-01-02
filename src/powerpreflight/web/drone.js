@@ -6,6 +6,14 @@
     "connector", "motor", "table", "table_cells", "motor_max_a"];
   const STORE = "powerpreflight-drone";
 
+  // The weight calculator: field, name, how many, and whether a quad needs it.
+  const WEIGHTS = [
+    ["w_frame", "frame", 1, true], ["w_motor", "motor", 4, true], ["w_prop", "propeller", 4, true],
+    ["w_esc", "ESCs", 1, true], ["w_fc", "flight controller", 1, true], ["w_batt", "battery", 1, true],
+    ["w_cam", "camera", 1, false], ["w_other", "other", 1, false],
+  ];
+  FIELDS.push(...WEIGHTS.map(([id]) => id));
+
   let parts = null;
   let answer = null;
   let timer = null;
@@ -38,6 +46,35 @@
       connector: $("connector").value, motor: $("motor").value, table: rows($("table").value),
       table_cells: number("table_cells"), motor_max_a: number("motor_max_a"),
     };
+  }
+
+  // Fills the all-up weight only once every needed part has a weight, so a
+  // half-finished sum can never make the drone look lighter than it is.
+  function weigh(fillIn) {
+    const motor = parts && parts.motors[$("motor").value];
+    $("w_motor").placeholder = motor && motor.weight_g ? `${motor.weight_g}` : "";
+    const note = $("weigh-note");
+    note.textContent = "The total goes into all-up weight once the first six boxes are filled. "
+      + "Enter 0 for a part that is built into another.";
+    if (WEIGHTS.every(([id]) => $(id).value === "")) return;
+    let total = 0;
+    const blank = [];
+    for (const [id, name, count, needed] of WEIGHTS) {
+      let grams = $(id).value === "" ? null : Number($(id).value);
+      if (grams === null && id === "w_motor" && motor) grams = motor.weight_g || null;
+      if (grams === null) {
+        if (needed) blank.push(name);
+      } else {
+        total += grams * count;
+      }
+    }
+    total = Math.round(total);
+    if (blank.length) {
+      note.textContent = `So far ${total} g. All-up weight changes once you also fill: ${blank.join(", ")}.`;
+      return;
+    }
+    note.textContent = `Total: ${total} g.`;
+    if (fillIn) $("auw_g").value = total;
   }
 
   function motorNote() {
@@ -113,8 +150,9 @@
     show();
   }
 
-  function changed() {
+  function changed(field) {
     motorNote();
+    weigh(Boolean(field) && (field === "motor" || field.startsWith("w_")));
     try {
       localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(FIELDS.map((id) => [id, $(id).value]))));
     } catch (e) { /* private windows may refuse; nothing else depends on it */ }
@@ -138,7 +176,7 @@
       return;
     }
     for (const [key, motor] of Object.entries(parts.motors)) {
-      $("motor").add(new Option(`${motor.name}, ${motor.cells}S`, key));
+      $("motor").add(new Option(`${motor.name}, ${motor.inch} inch prop, ${motor.cells}S`, key));
     }
     for (const [key, plug] of Object.entries(parts.connectors)) {
       $("connector").add(new Option(plug.name, key));
@@ -155,11 +193,13 @@
 
   $("drone").addEventListener("submit", (event) => event.preventDefault());
   $("drone").addEventListener("input", (event) => {
-    if (event.target.id !== "example") changed();
+    if (event.target.id !== "example") changed(event.target.id);
   });
   $("example").addEventListener("change", () => {
     const example = parts && parts.examples[$("example").value];
-    if (example) fill({ table: "", table_cells: "", motor_max_a: "", ...example });
+    if (!example) return;
+    const blank = Object.fromEntries(WEIGHTS.map(([id]) => [id, ""]));
+    if (example) fill({ ...blank, table: "", table_cells: "", motor_max_a: "", ...example });
   });
 
   window.PPDrone = {
