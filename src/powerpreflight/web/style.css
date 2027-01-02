@@ -114,6 +114,19 @@ dialog .row { flex-wrap: wrap; justify-content: flex-end; }
 a.button { display: inline-block; padding: 7px 10px; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
 a.button:not(.primary) { background: var(--field); color: var(--ink); border-color: var(--line); font-weight: 400; }
 a.button[aria-disabled="true"] { opacity: .5; }
+form#drone { min-width: 0; }
+details { margin: 10px 0; }
+summary { cursor: pointer; }
+details .fields { margin-top: 10px; }
+.numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+.numbers div { border-top: 1px solid var(--line); padding-top: 6px; }
+.numbers dt { color: var(--muted); font-size: .85rem; }
+.numbers dd { margin: 0; font-size: 1.3rem; }
+.guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 900px; margin: 0 auto; padding: 20px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
+li { margin: 4px 0; }
 @media (max-width: 860px) {
   main { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 70px; }
   #result { position: static; max-height: none; }

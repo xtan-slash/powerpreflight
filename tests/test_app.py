@@ -78,7 +78,7 @@ class Server(unittest.TestCase):
         return reply.status, data
 
     def test_serves_the_screen(self):
-        for path in ("/", "/app.js", "/engine.js", "/chat.js", "/feedback.js", "/style.css", "/config.js"):
+        for path in ("/", "/app.js", "/engine.js", "/chat.js", "/feedback.js", "/drone.html", "/drone-parts.html", "/drone.js", "/style.css", "/config.js"):
             with self.subTest(path=path):
                 status, data = self.ask("GET", path)
                 self.assertEqual(status, 200)
@@ -124,7 +124,7 @@ class Website(unittest.TestCase):
         out = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, out)
         tool["build"](out, "https://example.test/pyodide/")
-        for name in ("index.html", "app.js", "engine.js", "chat.js", "feedback.js", "style.css"):
+        for name in ("index.html", "app.js", "engine.js", "chat.js", "feedback.js", "drone.html", "drone-parts.html", "drone.js", "style.css"):
             self.assertTrue((out / name).is_file(), name)
         self.assertIn("web", (out / "config.js").read_text("utf-8"))
         with zipfile.ZipFile(out / "powerpreflight.zip") as archive:

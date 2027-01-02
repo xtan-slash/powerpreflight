@@ -25,4 +25,4 @@ Issues = "https://github.com/xtan-slash/powerpreflight/issues"
 where = ["src"]
 
 [tool.setuptools.package-data]
-powerpreflight = ["template.toml", "parts.toml", "web/*"]
+powerpreflight = ["template.toml", "parts.toml", "drone_parts.toml", "web/*"]
