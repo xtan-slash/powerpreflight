@@ -156,6 +156,12 @@ def check(design: dict) -> dict:
             f"Expect {effect}, so treat these results as a rough guide.",
             f"Use a test table measured on {cells}S.")
 
+    # Below the first row the current is drawn as a straight line from zero, which
+    # reads high because real current climbs faster than thrust.
+    if hover_a is not None and weight / MOTORS < table[0][0]:
+        add("DR07", "note", f"It hovers at {weight / MOTORS:.0f} g of thrust per motor, below the "
+            f"lowest tested point ({table[0][0]:.0f} g), so the hover time is rough and probably low.")
+
     return {
         "findings": findings,
         "ratio": ratio,

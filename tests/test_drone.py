@@ -47,6 +47,10 @@ class DroneTest(unittest.TestCase):
         self.assertIn(("DR06", "error"), codes(drone.check(example(cells=6))))
         self.assertIn(("DR06", "warning"), codes(drone.check(example(cells=3))))
 
+    def test_hover_below_the_table_is_flagged(self):
+        self.assertIn(("DR07", "note"), codes(drone.check(example("small"))))
+        self.assertNotIn(("DR07", "note"), codes(drone.check(example("large"))))
+
     def test_own_motor(self):
         result = drone.check(example(motor="custom", table=[[1000, 12], [500, 5]]))
         self.assertAlmostEqual(result["thrust_g"], 4000)
